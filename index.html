@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick Ups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  /* 60 — canvas */
+  --canvas:light-dark(#f5f4f0,#151617);
+  /* 30 — surfaces and rules */
+  --surface:light-dark(#fcfbf8,#1c1d1f);
+  --surface-2:light-dark(#eceae4,#25262a);
+  --line:light-dark(#dcd9d1,#2f3034);
+  --line-strong:light-dark(#c4c0b6,#43454a);
+  --ink:light-dark(#1b1c1e,#ecebe7);
+  --ink-2:light-dark(#46484c,#b9b8b3);
+  --ink-3:light-dark(#66686c,#918f8a);
+  /* 10 — signal */
+  --accent:light-dark(#c2410c,#f08048);
+  --accent-soft:light-dark(#f7e4d9,#3a2218);
+  --on-accent:light-dark(#ffffff,#1d0e06);
+  /* semantic, muted */
+  --ok:light-dark(#3d6a49,#93c4a0);      --ok-soft:light-dark(#e2ebe1,#1c2a21);
+  --warn:light-dark(#835600,#e2b55e);    --warn-soft:light-dark(#f2e8cf,#2e2614);
+  --info:light-dark(#3c5672,#a3bbd6);    --info-soft:light-dark(#e1e7ee,#1e2632);
+  --neutral:light-dark(#55585d,#b0b1b5); --neutral-soft:light-dark(#e8e7e2,#26272a);
+
+  --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --fast:170ms;
+  --slow:380ms;
+  --r:6px;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+*{min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font:400 15px/1.55 var(--f-body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.page{max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 64px}
+
+/* ---------- top bar ---------- */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px 24px;padding:24px 0 16px;border-bottom:1px solid var(--line)}
+.top .sync{justify-self:end;text-align:right}
+.topr{justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.who{font-size:12.5px;color:var(--ink-3)}
+.who button,.linkbtn{appearance:none;border:0;background:none;padding:0;color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12.5px}
+.linkbtn{font-size:13.5px}
+/* ---------- sign-in gate and people list ---------- */
+.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:var(--canvas)}
+.gate[hidden]{display:none}
+.gate-card{width:min(420px,100%);padding:28px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.gate-card h1,.gate-card h2{margin:0 0 4px;font:700 30px/1.1 var(--f-display);display:flex;align-items:center;gap:10px}
+.gate-card h2{font-size:24px}
+.gate-card p{margin:0 0 16px;color:var(--ink-2)}
+.gate-card form{display:grid;gap:12px}
+.gate-card label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--ink-2)}
+.gate-card input[type=email],.gate-card input[type=password]{height:40px;padding:0 12px;font-size:15px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--canvas)}
+.gate-card .chk{display:flex;align-items:center;gap:8px;font-weight:400}
+.gate-card .row2{display:flex;gap:8px 16px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.gate-msg{min-height:20px;font-size:13.5px;color:var(--warn)}
+.gate-msg.ok{color:var(--ok)}
+dialog.people{padding:0;border:0;background:none;max-width:calc(100vw - 32px)}
+dialog.people::backdrop{background:rgb(12 13 14 / .4)}
+.plist{list-style:none;margin:0 0 16px;padding:0;max-height:45vh;overflow:auto;border-top:1px solid var(--line)}
+.plist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.plist li span{flex:1;overflow:hidden;text-overflow:ellipsis}
+.plist li em{font-style:normal;font:500 11px/1.6 var(--f-mono);text-transform:uppercase;color:var(--ink-3)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg.i{width:20px;height:20px;color:var(--ink-2)}
+.modes button{display:inline-flex;align-items:center;gap:7px}
+.modes button .i{width:16px;height:16px}
+@media (max-width:720px){.top{grid-template-columns:auto minmax(0,1fr)}.top .modes{order:3;grid-column:1/-1;display:flex}.top .modes button{flex:1;justify-content:center}}
+@media (max-width:520px){.top .modes button{padding-left:6px;padding-right:6px;gap:5px;white-space:nowrap}.top .modes button>.i,.top .modes .lg{display:none}}
+h1{margin:0;font:600 22px/1.1 var(--f-display);letter-spacing:-.01em}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3)}
+.sync .led{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.sync.stale .led{background:var(--warn)}
+.sync.off .led{background:var(--line-strong)}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:24px 48px;padding:40px 0 32px}
+.hero-main{display:flex;align-items:flex-end;gap:20px}
+.big{font:700 clamp(72px,11vw,120px)/.82 var(--f-display);letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.big.zero{color:var(--ok)}
+.hero-copy{padding-bottom:4px;max-width:58ch}
+.eyebrow{margin:0 0 6px;font:500 12px/1.2 var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3)}
+.hero-label{margin:0;font:600 clamp(20px,2.4vw,26px)/1.2 var(--f-display);letter-spacing:-.01em}
+.hero-sub{margin:8px 0 0;font-size:14px;color:var(--ink-2)}
+.hero-sub .mono{color:var(--ink)}
+.kpis{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.kpis li{display:flex}
+.kpi{display:grid;gap:2px;padding:6px 20px;border:0;border-left:1px solid var(--line);background:none;text-align:left;cursor:pointer;border-radius:0;transition:opacity var(--fast) var(--ease)}
+.kpis li:first-child .kpi{border-left:0;padding-left:0}
+.kpi b{font:600 28px/1 var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi span{font-size:13px;color:var(--ink-3);white-space:nowrap;transition:color var(--fast) var(--ease)}
+.kpi:hover span{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.kpi:active{opacity:.6}
+
+/* ---------- toolbar ---------- */
+.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;background:var(--canvas);border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;padding:3px;gap:2px;background:var(--surface-2);border-radius:8px}
+.seg button{height:34px;padding:0 14px;border:0;border-radius:6px;background:transparent;color:var(--ink-2);font-weight:500;font-size:14px;cursor:pointer;transition:background-color var(--fast) var(--ease),color var(--fast) var(--ease),transform var(--fast) var(--ease)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.seg button:active{transform:scale(.97)}
+.search{position:relative;flex:1 1 220px;max-width:380px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
+.search input{width:100%;height:40px;padding:0 12px 0 36px;font-size:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);transition:border-color var(--fast) var(--ease),box-shadow var(--fast) var(--ease)}
+.search input::placeholder{color:var(--ink-3)}
+.search input:hover{border-color:var(--line-strong)}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--r);border:1px solid var(--line-strong);background:var(--surface);font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap;transition:background-color var(--fast) var(--ease),border-color var(--fast) var(--ease),transform var(--fast) var(--ease)}
+.btn:hover{background:var(--surface-2)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink))}
+.btn.quiet{border-color:transparent;background:none;color:var(--ink-2);padding:0 10px}
+.btn.quiet:hover{background:var(--surface-2);color:var(--ink)}
+.toolbar .btn.primary{margin-left:auto}
+
+/* ---------- list ---------- */
+.list{container:list/inline-size}
+.colhead{display:none}
+.grp{margin-top:32px;scroll-margin-top:72px}
+.grp-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:0 0 10px;border-bottom:1px solid var(--line-strong)}
+.grp-h h2{margin:0;font:600 19px/1.2 var(--f-display);letter-spacing:-.005em}
+.grp-h .count{font:500 13px/1 var(--f-mono);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.grp-h p{margin:0;flex-basis:100%;font-size:13px;color:var(--ink-3)}
+.grp[data-g=ready] .grp-h h2{color:var(--accent)}
+details.grp>summary{list-style:none;cursor:pointer}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary .chev{margin-left:auto;align-self:center;color:var(--ink-3);transition:transform var(--fast) var(--ease)}
+details.grp[open]>summary .chev{transform:rotate(90deg)}
+details.grp>summary:hover h2{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+
+.row{display:grid;gap:6px 16px;padding:14px 8px;border-bottom:1px solid var(--line);cursor:pointer;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"awb st" "what what" "time place" "to drv";
+  transition:background-color var(--fast) var(--ease)}
+.row:hover{background:var(--surface-2)}
+.row .c-st{grid-area:st}.row .c-awb{grid-area:awb}.row .c-what{grid-area:what}.row .c-time{grid-area:time}
+.row .c-place{grid-area:place}.row .c-to{grid-area:to}.row .c-drv{grid-area:drv}.row .c-go{display:none}
+.cell{display:flex;flex-direction:column;justify-content:center;gap:1px;font-size:14px}
+.cell .sub{font-size:12.5px;color:var(--ink-3)}
+.cell .sub.warn{color:var(--warn);font-weight:500}
+.cell .none{color:var(--ink-3)}
+.c-what b{font-weight:600;font-size:15px}
+.c-what span{color:var(--ink-2)}
+.awb{appearance:none;border:0;background:none;padding:0;text-align:left;cursor:pointer;font:600 16px/1.3 var(--f-mono);display:flex;flex-direction:column;font-variant-numeric:tabular-nums;color:var(--ink);border-radius:3px}
+.awb:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.po{font:400 12.5px/1.4 var(--f-mono);color:var(--ink-3)}
+.po .k{font-family:var(--f-body);font-size:11.5px;letter-spacing:.02em;margin-right:4px}
+.po .off{font-family:var(--f-body);font-size:12px;color:var(--ink-3)}
+.po .off::before{content:" · "}
+
+.chip{--tone:var(--neutral);--tone-soft:var(--neutral-soft);position:relative;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 0 0 10px;border-radius:999px;background:var(--tone-soft);color:var(--tone);font:500 13px/1 var(--f-body);justify-self:end;align-self:start;max-width:100%;transition:box-shadow var(--fast) var(--ease)}
+.chip:hover{box-shadow:0 0 0 1px var(--tone)}
+.chip:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.chip select{appearance:none;-webkit-appearance:none;height:100%;border:0;background:transparent;color:inherit;font:inherit;padding:0 28px 0 0;cursor:pointer;outline:none;max-width:100%;text-overflow:ellipsis}
+.chip select option{color:var(--ink);background:var(--surface)}
+.chip .caret{position:absolute;right:9px;top:50%;width:12px;height:12px;transform:translateY(-50%);pointer-events:none}
+.t-accent{--tone:var(--accent);--tone-soft:var(--accent-soft)}
+.t-ok{--tone:var(--ok);--tone-soft:var(--ok-soft)}
+.t-warn{--tone:var(--warn);--tone-soft:var(--warn-soft)}
+.t-info{--tone:var(--info);--tone-soft:var(--info-soft)}
+.t-neutral{--tone:var(--neutral);--tone-soft:var(--neutral-soft)}
+
+@container list (min-width:640px){
+  .row{grid-template-columns:184px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"st awb what what what" ". time place to drv"}
+  .chip{justify-self:start}
+}
+@container list (min-width:1060px){
+  .colhead{display:grid;padding:16px 8px 8px;font:500 11.5px/1.2 var(--f-mono);text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);border-bottom:1px solid var(--line)}
+  .row,.colhead{grid-template-columns:184px 176px minmax(140px,1.3fr) 150px 160px 96px minmax(90px,.8fr) 16px;gap:0 14px;align-items:center}
+  .row{grid-template-areas:"st awb what time place to drv go";padding:12px 8px}
+  .row .c-go{display:block;grid-area:go;color:var(--ink-3);transition:transform var(--fast) var(--ease),color var(--fast) var(--ease)}
+  .row:hover .c-go{transform:translateX(2px);color:var(--ink)}
+  .chip{align-self:center}
+  .list.farm .row,.list.farm .colhead{grid-template-columns:184px 150px minmax(150px,1.3fr) 150px 130px 150px minmax(90px,.8fr) 16px}
+  .cell .sub.lbl{display:none}
+}
+/* place sub-headers inside Due / Coming up */
+.pgrp{display:flex;align-items:center;gap:8px;padding:14px 8px 6px;border-bottom:1px solid var(--line)}
+.pgrp .i{width:15px;height:15px;color:var(--ink-3)}
+.pgrp b{font-weight:600;font-size:13.5px}
+.pgrp span{font:500 12px/1 var(--f-mono);color:var(--ink-3);padding:3px 7px;border-radius:999px;background:var(--surface-2)}
+/* ready-time badge, email age */
+.badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;margin-left:6px;border-radius:5px;background:var(--warn-soft);color:var(--warn);font:600 12px/1 var(--f-mono);white-space:nowrap;vertical-align:middle}
+.cell .sub.age{font-family:var(--f-mono);font-size:12px}
+/* today strip */
+.today{padding:0 0 22px}
+.today[hidden]{display:none}
+.today-h{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+.today-h h2{margin:0;font:600 16px/1.2 var(--f-display);letter-spacing:-.005em}
+.today-h span{font-size:13px;color:var(--ink-3)}
+.today-h .count{font:500 13px/1 var(--f-mono)}
+.today-empty{margin:0;font-size:14px;color:var(--ink-3)}
+.tl{display:flex;gap:8px;margin:0;padding:2px 2px 8px;list-style:none;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}
+.tl li{flex:none;display:flex;scroll-snap-align:start}
+.tchip{--tone:var(--neutral);display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:168px;padding:9px 12px 10px;border:1px solid var(--line);border-top:3px solid var(--tone);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color var(--fast) var(--ease),transform var(--fast) var(--ease)}
+.tchip:hover{background:var(--surface-2)}
+.tchip:active{transform:scale(.98)}
+.tchip .tt{font:600 12.5px/1.2 var(--f-mono);color:var(--tone)}
+.tchip .tp{display:flex;align-items:center;gap:6px;font:600 14px/1.3 var(--f-mono)}
+.tchip .tp .i{width:14px;height:14px;color:var(--ink-3);flex:none}
+.tchip .tw{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px;color:var(--ink-2)}
+.tchip .ts{font-size:12px;color:var(--ink-3)}
+.tchip.done{opacity:.55}
+.tchip .tp{max-width:100%}
+.tchip .tp>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tchip .tp.txt{font-family:var(--f-body)}
+.awb.txt{font:600 15px/1.3 var(--f-body)}
+.dw-awb.txt{font-family:var(--f-body)}
+.tl .now{align-items:stretch;padding:0 2px}
+.tl .now span{display:flex;align-items:center;writing-mode:vertical-rl;transform:rotate(180deg);padding-right:5px;border-right:2px solid var(--accent);font:600 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+/* counts on the board switch */
+.modes .cnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--surface-2);color:var(--ink-3);font:600 12px/20px var(--f-mono);text-align:center;font-variant-numeric:tabular-nums}
+.modes .cnt:empty{display:none}
+.modes .cnt.hot{background:var(--accent);color:var(--on-accent)}
+.empty{padding:48px 0;text-align:center;color:var(--ink-3)}
+.empty b{display:block;font:600 19px/1.3 var(--f-display);color:var(--ink);margin-bottom:4px}
+
+/* ---------- reference ---------- */
+.ref{margin-top:48px;border-top:1px solid var(--line-strong)}
+.ref>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:16px 0;cursor:pointer;list-style:none}
+.ref>summary::-webkit-details-marker{display:none}
+.ref>summary h2{margin:0;font:600 19px/1.2 var(--f-display)}
+.ref>summary .sub{font-size:13px;color:var(--ink-3)}
+.ref>summary .chev{margin-left:auto;align-self:center;color:var(--ink-3);transition:transform var(--fast) var(--ease)}
+.ref[open]>summary .chev{transform:rotate(90deg)}
+.ref>summary:hover h2{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.places{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:0 32px;padding-bottom:8px}
+.place{padding:14px 0;border-top:1px solid var(--line)}
+.place h3{margin:0 0 4px;font:600 15px/1.3 var(--f-body)}
+.place a{color:var(--ink-2);text-decoration:none;font-size:13.5px;overflow-wrap:anywhere}
+.place a:hover{color:var(--accent);text-decoration:underline}
+.place .links{display:flex;flex-direction:column;gap:2px}
+.hrs{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0 0;font-size:13px}
+.hrs dt{font:500 11.5px/1.6 var(--f-mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+.hrs dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.hrs .today{color:var(--ink);font-weight:500}
+.foot{margin:32px 0 0;max-width:68ch;font-size:13px;color:var(--ink-3)}
+
+/* ---------- drawer ---------- */
+dialog.drawer{position:fixed;inset:0 0 0 auto;margin:0;padding:0;width:min(540px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-left:1px solid var(--line);background:var(--surface);color:var(--ink);
+  transform:translateX(24px);opacity:0;transition:transform var(--slow) var(--ease),opacity var(--slow) var(--ease)}
+dialog.drawer.in{transform:none;opacity:1}
+dialog.drawer::backdrop{background:rgb(12 13 14 / .32);opacity:0;transition:opacity var(--slow) var(--ease)}
+dialog.drawer.in::backdrop{opacity:1}
+.dw{display:flex;flex-direction:column;height:100%}
+.dw-h{padding:20px 24px 16px;border-bottom:1px solid var(--line)}
+.dw-top{display:flex;align-items:center;gap:12px}
+.dw-top .x{margin-left:auto;width:36px;height:36px;padding:0}
+.dw-awb{margin:14px 0 4px;font:600 26px/1.15 var(--f-mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dw-what{margin:0;color:var(--ink-2);max-width:60ch}
+.dw-b{flex:1;overflow:auto;padding:8px 24px 24px}
+.dw-sec{padding-top:20px}
+.dw-sec h3{margin:0 0 12px;font:500 11.5px/1.2 var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px 16px}
+.fld{display:grid;gap:5px}
+.fld .fl{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink-2)}
+.fld .ed{display:none;padding:0 5px;border-radius:3px;background:var(--accent-soft);color:var(--accent);font:normal 500 10.5px/1.6 var(--f-mono);text-transform:uppercase;letter-spacing:.05em}
+.fld.m .ed{display:inline-block}
+.fld input,.fld textarea{width:100%;min-height:40px;padding:8px 10px;font-size:15px;border:1px solid var(--line);border-radius:var(--r);background:var(--canvas);transition:border-color var(--fast) var(--ease),box-shadow var(--fast) var(--ease)}
+.fld input.mono{font-family:var(--f-mono)}
+.fld textarea{min-height:88px;resize:vertical;line-height:1.5}
+.fld input:hover,.fld textarea:hover{border-color:var(--line-strong)}
+.fld input:focus,.fld textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.fld.wide{grid-column:1/-1}
+.term{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--canvas);font-size:13.5px}
+.term b{font-weight:600}
+.term a{color:var(--ink-2)}
+.term a:hover{color:var(--accent)}
+.term .mono{color:var(--ink)}
+.trail{list-style:none;margin:0;padding:0}
+.trail li{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.trail li:first-child{border-top:0;padding-top:0}
+.trail .k{font:500 11.5px/1.7 var(--f-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+.trail .v{white-space:pre-line;overflow-wrap:anywhere}
+.trail .v small{display:block;color:var(--ink-3);font-size:12.5px}
+.dw-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 24px;border-top:1px solid var(--line);background:var(--surface)}
+.dw-f .hint{flex:1 1 180px;font-size:12.5px;color:var(--ink-3)}
+
+/* ---------- toast & motion ---------- */
+#toast{position:fixed;left:50%;bottom:20px;z-index:20;padding:10px 16px;border-radius:var(--r);background:var(--ink);color:var(--canvas);font-size:14px;opacity:0;transform:translate(-50%,8px);pointer-events:none;transition:opacity var(--fast) var(--ease),transform var(--fast) var(--ease)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.enter{animation:rise var(--slow) var(--ease) both;animation-delay:calc(var(--i,0) * 28ms)}
+.fade{animation:rise 300ms var(--ease) both}
+
+@media (max-width:720px){
+  .hero{grid-template-columns:1fr;padding:28px 0 24px}
+  .hero-main{flex-direction:column;align-items:flex-start;gap:14px}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;row-gap:14px}
+  .kpi{padding:6px 14px}
+  .kpis li:nth-child(odd) .kpi{border-left:0;padding-left:0}
+  .toolbar .btn.primary{margin-left:auto;width:40px;padding:0}
+  .toolbar .btn.primary #add-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .search{max-width:none;order:3;flex-basis:100%}
+  .dw-h,.dw-b,.dw-f{padding-left:16px;padding-right:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="top">
+    <div class="brand"><svg class="i" id="brand-i"><use href="#i-plane"/></svg><h1 id="brand-t">Pick Ups</h1></div>
+    <nav class="seg modes" id="modes" aria-label="Board">
+      <button data-m="air" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-plane"/></svg>Airport<span class="cnt" id="cnt-air"></span></button>
+      <button data-m="farm" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg>NRV pick ups<span class="cnt" id="cnt-farm"></span></button>
+      <button data-m="smp" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Samples<span class="cnt" id="cnt-smp"></span></button>
+    </nav>
+    <div class="topr">
+      <div class="sync off" id="sync"><span class="led"></span><span id="sync-t">Connecting…</span></div>
+      <div class="who" id="who" hidden><span id="who-e"></span> · <button type="button" id="people-b" hidden>People</button><span id="people-sep" hidden> · </span><button type="button" id="signout">Sign out</button></div>
+    </div>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-label">
+    <div class="hero-main">
+      <div class="big" id="h-n">–</div>
+      <div class="hero-copy">
+        <p class="eyebrow">Needs a driver</p>
+        <p class="hero-label" id="hero-label">Released at the airport, not picked up</p>
+        <p class="hero-sub" id="h-sub"></p>
+      </div>
+    </div>
+    <ul class="kpis" id="kpis" aria-label="Other shipments"></ul>
+  </section>
+
+  <section class="today" id="today" aria-label="Today on both boards" hidden></section>
+
+  <div class="toolbar">
+    <div class="seg" id="seg" role="group" aria-label="Show">
+      <button data-v="open" aria-pressed="true">Open</button>
+      <button data-v="list" aria-pressed="false" id="seg-list">Today's list</button>
+      <button data-v="all" aria-pressed="false">All</button>
+    </div>
+    <label class="search"><span class="sr">Search</span><svg class="i"><use href="#i-search"/></svg><input type="search" id="q" placeholder="PO, AWB, vendor, driver…" autocomplete="off"></label>
+    <button class="btn primary" id="add"><svg class="i"><use href="#i-plus"/></svg><span id="add-t">Add shipment</span></button>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <details class="ref" id="ref">
+    <summary><h2>Terminals at YYZ</h2><span class="sub">Phone, email and hours</span><svg class="i chev"><use href="#i-chev"/></svg></summary>
+    <div class="places" id="places"></div>
+  </details>
+
+  <p class="foot" id="foot">Rows fill in from the Outlook Airport folder at 9, 12, 3 and 6. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.</p>
+</div>
+
+<dialog class="drawer" id="dw" aria-labelledby="dw-awb"><div class="dw" id="dw-in"></div></dialog>
+<datalist id="dl-pl"><option>Air Canada</option><option>Menzies</option><option>CAS</option><option>ACI Cargo</option><option>GTA World Cargo</option><option>Swissport</option><option>WFS</option><option>Cargo Jet</option><option>Cargo Jet (Hamilton)</option></datalist>
+<datalist id="dl-fp"><option>Fresh Taste Produce</option><option>Monco Produce</option><option>Smith Gardens Produce</option><option>Furmanek Acres</option><option>TSI Tropicals</option><option>TK Produce</option><option>Metro</option></datalist>
+<datalist id="dl-dl"><option>BURNAC</option><option>Zenway</option><option>PRO-PAK</option><option>KF</option><option>TBC</option></datalist>
+<datalist id="dl-kd"><option>Sample</option><option>Sprinter</option><option>Marketing</option></datalist>
+<datalist id="dl-tg"><option>ZW DISPATCH 1</option><option>KF SHIPPING OFFICE</option><option>FROM KELFIELD</option><option>SPARE</option></datalist>
+<div id="toast" role="status"></div>
+
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <h1><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg>Pick Ups</h1>
+    <p id="gate-p">Loading…</p>
+    <form id="gate-f" hidden>
+      <label>Work email<input id="g-email" type="email" autocomplete="username" required></label>
+      <label id="g-pw-l">Password<input id="g-pw" type="password" autocomplete="current-password" minlength="8" required></label>
+      <div class="gate-msg" id="gate-msg" role="status"></div>
+      <button class="btn primary" id="g-go" type="submit">Sign in</button>
+      <div class="row2"><button type="button" class="linkbtn" id="g-mode">New here? Create your login</button><button type="button" class="linkbtn" id="g-reset">Forgot password</button></div>
+    </form>
+    <div id="gate-wait" hidden>
+      <div class="gate-msg" id="wait-msg" role="status"></div>
+      <div class="row2"><button class="btn primary" type="button" id="w-again">I’ve confirmed it</button><button type="button" class="linkbtn" id="w-resend">Send the email again</button><button type="button" class="linkbtn" id="w-out">Use another email</button></div>
+    </div>
+  </div>
+</div>
+
+<dialog class="people" id="people">
+  <div class="gate-card">
+    <h2>People</h2>
+    <p>Only emails on this list can open the board. Each person then creates their own login on the sign-in page.</p>
+    <ul class="plist" id="plist"></ul>
+    <form id="p-add">
+      <label>Add an email<input id="p-email" type="email" required placeholder="name@nrvdistributors.com"></label>
+      <label class="chk"><input type="checkbox" id="p-sync">Email-sync login for this PC (no inbox check)</label>
+      <div class="row2"><button class="btn primary" type="submit">Add</button><button class="btn" type="button" id="p-close">Close</button></div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+{
+const AIR_STATUSES = ['Ready - not picked up','Driver dispatched','Driver at airport','Arrived - not ready','Not ready yet','Off list - check','Picked up'];
+const AIR_LABEL = {'Ready - not picked up':'Ready – not picked up','Driver dispatched':'Driver dispatched','Driver at airport':'Driver at airport','Arrived - not ready':'Landed – not ready','Not ready yet':'Not ready yet','Off list - check':'Off list – check','Picked up':'Picked up'};
+const AIR_TONE = {'Ready - not picked up':'accent','Driver dispatched':'info','Driver at airport':'info','Arrived - not ready':'neutral','Not ready yet':'neutral','Off list - check':'warn','Picked up':'ok'};
+const AIR_GROUPS = [
+  {g:'ready', title:'Ready at the airport', note:'Released by the terminal, and no pickup confirmed in email yet.', st:['Ready - not picked up']},
+  {g:'out', title:'Driver on it', note:'Dispatched, or at the terminal now.', st:['Driver dispatched','Driver at airport']},
+  {g:'check', title:'Check', note:'Dropped off today’s AIR FREIGHT list while it still showed ready.', st:['Off list - check']},
+  {g:'coming', title:'Coming in', note:'In the air or landed, not released yet.', st:['Not ready yet','Arrived - not ready']},
+  {g:'done', title:'Picked up', note:'', st:['Picked up'], fold:true}
+];
+const PLACES = [
+  {name:'Air Canada Cargo', keys:['air canada','ac cargo'], phone:'1 (800) 387-4865', email:'cargo.customerservice@aircanada.ca', h:['24 hrs','24 hrs','24 hrs']},
+  {name:'ACI Air Cargo', keys:['aci'], phone:'(905) 671-4688', email:'import@acisafe.ca', h:['6 AM – 8 PM','8 AM – 6 PM','8 AM – 6 PM']},
+  {name:'CAS – Cargo Airport Services', keys:['cas','cargo airport'], phone:'(905) 673-0388', email:'csyyz@cascanada.ca', h:['8 AM – 8 PM','8 AM – 8 PM','8 AM – 8 PM']},
+  {name:'GTA World Cargo (dnata)', keys:['gta'], phone:'(905) 671-4443', email:'counter@gtadnata.ca', h:['24 hrs','24 hrs','24 hrs']},
+  {name:'Menzies Aviation', keys:['menzies'], phone:'(905) 676-2782', email:'muopsyyz@menziesaviation.com', h:['7 AM – 9 PM','10 AM – 7 PM','10 AM – 7 PM']},
+  {name:'Swissport', keys:['swissport'], phone:'(905) 676-2888', email:'yyz.cargofrontcounter@swissport.com', h:['6 AM – 10 PM','8 AM – 6 PM','8 AM – 6 PM']},
+  {name:'WFS', keys:['wfs'], phone:'(905) 673-0388', email:'csyyz@cascanada.ca', h:['8 AM – 8 PM','8 AM – 8 PM','8 AM – 8 PM']},
+  {name:'Cargojet (Hamilton)', keys:['cargo jet (hamilton)','cargojet (hamilton)','hamilton'], phone:'1 (905) 679-0038', email:'customerservicegroup@cargojet.com', h:['24 hrs','7 AM – 10 PM','8 AM – 10 PM']},
+  {name:'Cargojet', keys:['cargo jet','cargojet'], phone:'1 (905) 822-1246', email:'customerservicegroup@cargojet.com', h:['6 AM – 10 PM','6 AM – 3 PM','Closed']}
+];
+const AIR_FIELDS = [
+  ['Shipment', [['po','PO',1],['awb','AWB',1],['vendor','Vendor'],['product','Product']]],
+  ['At the airport', [['tentativeReady','Tentative ready',1],['pickupLocation','Pickup location',0,'dl-pl'],['closeTime','Close time',1],['releaseDate','Release date',1],['releaseTime','Release time',1]]],
+  ['Delivery', [['deliveryLocation','Delivery location',0,'dl-dl'],['driverName','Driver name'],['driverArrival','Driver arrival at airport',1],['tempGun','Temp gun',0,'dl-tg']]]
+];
+
+/* ---------- farm & warehouse pickups ---------- */
+const FARM_STATUSES = ['Scheduled','Driver assigned','Picked up - on the way','At warehouse','Check','Past - no update'];
+const FARM_LABEL = {'Scheduled':'Scheduled','Driver assigned':'Driver assigned','Picked up - on the way':'On the way','At warehouse':'At warehouse','Check':'Check','Past - no update':'Past – no update'};
+const FARM_TONE = {'Scheduled':'neutral','Driver assigned':'info','Picked up - on the way':'info','At warehouse':'ok','Check':'warn','Past - no update':'neutral'};
+const FARM_GROUPS = [
+  {g:'ready', title:'Due – no driver yet', note:'Pickup day is today or earlier, and no driver has been named in email.', when: d => (d.status || 'Scheduled') === 'Scheduled' && dueNow(d)},
+  {g:'out', title:'Driver on it', note:'Driver assigned, or loaded and on the way.', st:['Driver assigned','Picked up - on the way']},
+  {g:'check', title:'Check', note:'Email says the product isn’t ready or available, or the date changed.', st:['Check']},
+  {g:'coming', title:'Coming up', note:'Booked for a later day.', when: d => (d.status || 'Scheduled') === 'Scheduled' && !dueNow(d)},
+  {g:'past', title:'Past – no update in email', note:'The pickup day has gone by and nobody replied with a status. Set it by hand once you know.', st:['Past - no update'], fold:true},
+  {g:'done', title:'At the warehouse', note:'', st:['At warehouse'], fold:true}
+];
+const FARM_FIELDS = [
+  ['Pickup', [['po','PO',1],['pl','Load # (JB-PL)',1],['place','Pickup from',0,'dl-fp'],['product','Product']]],
+  ['When', [['pickupDate','Pickup date (YYYY-MM-DD)',1],['readyNote','Ready time / appointment'],['temp','Temp',1],['container','Container',1]]],
+  ['Delivery', [['driverName','Driver name'],['deliveredTo','Delivered to',0,'dl-dl'],['door','Door',1],['trailer','Trailer',1]]]
+];
+const ymd = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+const todayStr = () => ymd(new Date());
+const dueNow = d => !!d.pickupDate && d.pickupDate <= todayStr();
+function pDate(d){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.pickupDate || d.dueDate || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function dayWord(d){
+  const p = pDate(d); if (!p) return '';
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const n = Math.round((p - t) / 864e5);
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n < 0 ? -n + ' days ago' : 'in ' + n + ' days';
+}
+
+/* ---------- samples, marketing & sprinter deliveries ---------- */
+const SMP_STATUSES = ['Requested','Acknowledged','Released','Out for delivery','Delivered','Check','Past - no update'];
+const SMP_LABEL = {'Requested':'Requested','Acknowledged':'Dispatch on it','Released':'Released','Out for delivery':'Out for delivery','Delivered':'Delivered','Check':'Check','Past - no update':'Past – no update'};
+const SMP_TONE = {'Requested':'neutral','Acknowledged':'info','Released':'info','Out for delivery':'info','Delivered':'ok','Check':'warn','Past - no update':'neutral'};
+const smpDue = d => !d.dueDate || d.dueDate <= todayStr();
+const SMP_GROUPS = [
+  {g:'ready', title:'Waiting on dispatch', note:'Asked for today or earlier, and nobody from dispatch has replied in email yet.', when: d => (d.status || 'Requested') === 'Requested' && smpDue(d)},
+  {g:'out', title:'Dispatch on it', note:'Dispatch replied, the order is released, or it is out for delivery.', st:['Acknowledged','Released','Out for delivery']},
+  {g:'check', title:'Check', note:'Email says it never arrived, or it was cancelled.', st:['Check']},
+  {g:'coming', title:'Coming up', note:'Asked for a later day.', when: d => (d.status || 'Requested') === 'Requested' && !smpDue(d)},
+  {g:'past', title:'Past – no update in email', note:'The day has gone by and nobody confirmed delivery. Set it by hand once you know.', st:['Past - no update'], fold:true},
+  {g:'done', title:'Delivered', note:'', st:['Delivered'], fold:true}
+];
+const SMP_FIELDS = [
+  ['Request', [['deliverTo','Deliver to'],['items','Items'],['kind','Type',0,'dl-kd'],['so','SO / TO',1]]],
+  ['When', [['dueDate','Day (YYYY-MM-DD)',1],['dueNote','Time / note'],['requestedBy','Asked by'],['title','Email subject']]],
+  ['Delivery', [['driverName','Driver name'],['deliveredAt','Delivered at',1]]]
+];
+const SETS = {
+  air: [AIR_STATUSES, AIR_LABEL, AIR_TONE, AIR_GROUPS, AIR_FIELDS],
+  farm: [FARM_STATUSES, FARM_LABEL, FARM_TONE, FARM_GROUPS, FARM_FIELDS],
+  smp: [SMP_STATUSES, SMP_LABEL, SMP_TONE, SMP_GROUPS, SMP_FIELDS]
+};
+const smpName = d => d.deliverTo || d.title || 'Delivery request';
+
+let mode = 'air';
+let STATUSES = AIR_STATUSES, LABEL = AIR_LABEL, TONE = AIR_TONE, GROUPS = AIR_GROUPS, FIELD_GROUPS = AIR_FIELDS;
+const COPY = {
+  air: {title:'Airport pickups', icon:'plane', coll:'shipments', meta:'meta/sync', add:'Add shipment', q:'PO, AWB, vendor, driver…', list:'Today\'s list', unit:'shipment',
+    foot:'Rows fill in from the Outlook Airport folder at 9, 12, 3 and 6. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.',
+    cols:['Status','PO · AWB','Vendor · product','Ready / released','Pickup','Deliver to','Driver']},
+  farm: {title:'NRV pick ups', icon:'truck', coll:'pickups', meta:'meta/pickupSync', add:'Add pick up', q:'PO, load, place, driver…', list:'Today & tomorrow', unit:'pickup',
+    foot:'Rows fill in every 3 hours from Outlook emails with “Pick up” or “PU @” in the subject (Inbox, the Pick up folder and Sent Items). Dispatch replies like “dropped off in door 7 at Zenway” or “picked up by Moe” move a PO along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
+    cols:['Status','PO · load','Pickup from · product','Pickup day','Temp · container','At warehouse','Driver']},
+  smp: {title:'Samples', icon:'box', coll:'deliveries', meta:'meta/deliverySync', add:'Add delivery', q:'Place, SO, item, person…', list:'Today & tomorrow', unit:'delivery',
+    foot:'Rows fill in from Outlook emails with “Sample”, “Samples” or “Sprinter” in the subject (Inbox and its folders), checked at 9, 12, 3 and 6. Replies like “will do”, “released” or “has been delivered” move a request along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
+    cols:['Status','Deliver to · type','Items · email','Day','Asked by','Delivered','Driver']}
+};
+const C = () => COPY[mode];
+const MON = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon = (id, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const blank = v => v == null || String(v).trim() === '';
+const pos = d => String(d.po || '').split(/\s*[|,\/]\s*/).map(s => s.trim()).filter(Boolean);
+const poHtml = d => { const p = pos(d); return p.length ? p.map(x => `<span>${esc(x)}</span>`).join('') : '<span>No PO</span>'; };
+const poTitle = d => { if (mode === 'smp') return esc(smpName(d)); const p = pos(d); return p.length ? esc(p.join(' · ')) : 'No PO'; };
+const subTitle = d => mode === 'smp'
+  ? [d.kind, d.items, d.so, d.dueDate ? (pDate(d) || new Date()).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) : ''].filter(Boolean).join(' · ')
+  : mode === 'farm'
+  ? [d.pl, d.place, d.product, d.pickupDate ? (pDate(d) || new Date()).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) : ''].filter(Boolean).join(' · ')
+  : [d.awb ? 'AWB ' + d.awb : '', d.vendor, d.product].filter(Boolean).join(' · ');
+
+let db = null, docs = new Map(), meta = null, view = 'open', q = '', doneOpen = false, rendered = false;
+const store = {air: new Map(), farm: new Map(), smp: new Map()}, metas = {air: null, farm: null, smp: null}, loaded = {air: false, farm: false, smp: false};
+const defStatus = () => mode === 'smp' ? 'Requested' : mode === 'farm' ? 'Scheduled' : 'Not ready yet';
+let drawer = null; // {mode:'edit'|'new', id}
+const pending = new Map();
+
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400); }
+function fmtWhen(iso){ if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return String(iso); return d.toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); }
+function dur(ms){ const m = Math.max(0, Math.round(ms / 60000)); if (m < 60) return m + ' min'; const h = Math.floor(m / 60); if (h < 48) return h + ' h' + (h < 6 && m % 60 ? ' ' + (m % 60) + ' min' : ''); return Math.floor(h / 24) + ' days'; }
+function clock(s){ const m = /(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m/i.exec(s || ''); if (!m) return null; let h = +m[1] % 12; if (m[3].toLowerCase() === 'p') h += 12; return [h, +(m[2] || 0)]; }
+function released(d){
+  const m = /^(\d{1,2})[-\s/]([a-z]{3})/i.exec(d.releaseDate || ''); if (!m) return null;
+  const mo = MON[m[2].toLowerCase()]; if (mo == null) return null;
+  const now = new Date(), t = clock(d.releaseTime) || [0, 0];
+  const dt = new Date(now.getFullYear(), mo, +m[1], t[0], t[1]);
+  if (dt - now > 30 * 864e5) dt.setFullYear(dt.getFullYear() - 1);
+  return dt;
+}
+function findPlace(s){ s = (s || '').toLowerCase().trim(); if (!s) return null; return PLACES.find(p => p.keys.some(k => s.startsWith(k))) || null; }
+const dayIdx = () => { const d = new Date().getDay(); return d === 0 ? 2 : d === 6 ? 1 : 0; };
+function closing(d){
+  const c = d.closeTime || '';
+  if (/24/.test(c)) return {t:'Open 24 h'};
+  const t = clock(c); if (!t) return c ? {t:'Closes ' + c} : null;
+  const now = new Date(), at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), t[0], t[1]);
+  const left = at - now;
+  if (left <= 0) return {t:'Closed for today', warn:true};
+  if (left < 2 * 3600e3) return {t:'Closes in ' + dur(left), warn:true};
+  return {t:'Closes ' + c};
+}
+const isOpen = d => mode === 'smp' ? !['Delivered','Past - no update'].includes(d.status) : mode === 'farm' ? !['At warehouse','Past - no update'].includes(d.status) : d.status !== 'Picked up';
+const hasManual = d => d.manual && Object.values(d.manual).some(Boolean);
+
+/* ---------- filtering ---------- */
+function matches(d){
+  if (mode === 'smp') {
+    if (view === 'list') { const t = new Date(); t.setDate(t.getDate() + 1); if (d.dueDate ? (d.dueDate < todayStr() || d.dueDate > ymd(t)) : !isOpen(d)) return false; }
+    if (!q) return true;
+    return [d.deliverTo, d.title, d.items, d.so, String(d.so || '').replace(/\D/g, ''), d.kind, d.requestedBy, d.driverName, d.notes, d.dueNote].join(' ').toLowerCase().includes(q.toLowerCase());
+  }
+  if (mode === 'farm') {
+    if (view === 'list') { const t = new Date(); t.setDate(t.getDate() + 1); if (!d.pickupDate || d.pickupDate < todayStr() || d.pickupDate > ymd(t)) return false; }
+    if (!q) return true;
+    return [d.po, String(d.po || '').replace(/\D/g, ''), d.pl, String(d.pl || '').replace(/\D/g, ''), d.place, d.product, d.container, d.driverName, d.deliveredTo, d.notes, d.readyNote].join(' ').toLowerCase().includes(q.toLowerCase());
+  }
+  if (view === 'list' && !d.onLatestList) return false;
+  if (!q) return true;
+  const s = q.toLowerCase();
+  return [d.po, String(d.po || '').replace(/\D/g, ''), d.awb, String(d.awb || '').replace(/\D/g, ''), d.vendor, d.product, d.driverName, d.pickupLocation, d.deliveryLocation, d.notes, d.tempGun].join(' ').toLowerCase().includes(s);
+}
+function sortRows(a, b){
+  if (mode === 'smp') return String(a.dueDate || '0000').localeCompare(String(b.dueDate || '0000')) || String(a.requestedAt || '').localeCompare(String(b.requestedAt || ''));
+  if (mode === 'farm') return String(a.pickupDate || '9999').localeCompare(String(b.pickupDate || '9999')) || String(a.place || '').localeCompare(String(b.place || '')) || String(a.po || '').localeCompare(String(b.po || ''));
+  const ra = released(a), rb = released(b);
+  if (ra && rb) return ra - rb;
+  if (ra) return -1; if (rb) return 1;
+  return String(a.tentativeReady || '').localeCompare(String(b.tentativeReady || '')) || String(a.po || a.awb).localeCompare(String(b.po || b.awb));
+}
+
+/* ---------- rows ---------- */
+function statusChip(d, label){
+  const st = d.status || defStatus();
+  const opts = STATUSES.map(s => `<option value="${esc(s)}"${s === st ? ' selected' : ''}>${esc(LABEL[s])}</option>`).join('');
+  const tone = (mode === 'farm' && st === 'Scheduled' && dueNow(d)) || (mode === 'smp' && st === 'Requested' && smpDue(d)) ? 'accent' : (TONE[st] || 'neutral');
+  return `<span class="chip t-${tone}"><span class="dot"></span><select data-st aria-label="${esc(label)}">${opts}</select><svg class="i caret" aria-hidden="true"><use href="#i-down"/></svg></span>`;
+}
+function noteTime(s){
+  s = String(s || '');
+  let m = /(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\b/i.exec(s);
+  if (m) { let h = +m[1] % 12; if (m[3].toLowerCase() === 'p') h += 12; return [h, +(m[2] || 0)]; }
+  m = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(s);
+  return m ? [+m[1], +m[2]] : null;
+}
+const fmtHM = (h, m) => new Date(2000, 0, 1, h, m).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+function readyBadge(note){
+  const t = noteTime(note); if (!t) return '';
+  const kind = /appoint|appt/i.test(note) ? 'Appt' : /ready/i.test(note) ? 'Ready' : 'At';
+  return `<span class="badge" title="${esc(note)}">${kind} ${esc(fmtHM(t[0], t[1]))}</span>`;
+}
+function ageSub(d, warnAfterH){
+  if (!d.lastEmailAt) return '';
+  const ms = Date.now() - new Date(d.lastEmailAt); if (isNaN(ms)) return '';
+  const tip = 'Last email ' + fmtWhen(d.lastEmailAt) + (d.lastEmailFrom ? ' from ' + d.lastEmailFrom : '');
+  return `<span class="sub age${warnAfterH && ms > warnAfterH * 3600e3 ? ' warn' : ''}" title="${esc(tip)}">email ${dur(ms)} ago</span>`;
+}
+const prod = s => String(s || '').replace(/(\d)\s*(kg|lbs?|oz|g)\b/gi, (m, n, u) => n + ' ' + u.toLowerCase());
+function farmRowHtml(d, i){
+  const st = d.status || 'Scheduled';
+  const done = st === 'At warehouse';
+  const p = pDate(d);
+  const due = st === 'Scheduled' && dueNow(d), rb = readyBadge(d.readyNote);
+  const note = rb || (d.readyNote ? ` · <span title="${esc(d.readyNote)}">${esc(d.readyNote.length > 34 ? d.readyNote.slice(0, 32) + '…' : d.readyNote)}</span>` : '');
+  const when = p ? `<span class="mono">${esc(p.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}))}</span><span class="sub${due ? ' warn' : ''}">${esc(dayWord(d))}${note}</span>`
+    : `<span class="none">No date</span>${d.readyNote ? `<span class="sub">${rb || esc(d.readyNote)}</span>` : ''}`;
+  const live = ['Scheduled','Driver assigned','Picked up - on the way','Check'].includes(st);
+  const tc = (d.temp || d.container) ? `<span class="mono">${esc(d.temp || d.container)}</span>${d.temp && d.container ? `<span class="sub">${esc(d.container)}</span>` : `<span class="sub lbl">${d.temp ? 'temp' : 'container'}</span>`}` : `<span class="none">—</span>`;
+  const wh = done || d.door ? `<span>${esc([d.deliveredTo || 'Zenway', d.door ? 'door ' + d.door : ''].filter(Boolean).join(' · '))}</span><span class="sub">${d.trailer ? 'trailer ' + esc(d.trailer) : (d.pickedUpAt ? esc(d.pickedUpAt) : 'dropped off')}</span>`
+    : d.deliveredTo ? `<span>${esc(d.deliveredTo)}</span><span class="sub">on the way</span>` : `<span class="none">—</span>`;
+  const drv = blank(d.driverName) ? `<span class="none">No driver</span>` : `<span>${esc(d.driverName)}</span>`;
+  const tag = d.source === 'manual' ? '<span class="off">added by hand</span>' : '';
+  return `<div class="row${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
+    <div class="c-st">${statusChip(d, 'Status for PO ' + (d.po || ''))}</div>
+    <div class="cell c-awb"><button class="awb" data-open aria-label="Open PO ${esc(d.po || '')}">${poHtml(d)}</button><span class="po"><span class="k">Load</span>${esc(d.pl ? d.pl.replace(/^JB-/, '') : '—')}${tag}</span></div>
+    <div class="cell c-what"><b>${esc(d.place || '—')}</b><span>${esc(prod(d.product))}</span></div>
+    <div class="cell c-time">${when}</div>
+    <div class="cell c-place">${tc}</div>
+    <div class="cell c-to">${wh}</div>
+    <div class="cell c-drv">${drv}${live ? ageSub(d, st !== 'Scheduled' ? 12 : 0) : (blank(d.driverName) ? '' : '<span class="sub lbl">driver</span>')}</div>
+    ${icon('chev', 'c-go')}
+  </div>`;
+}
+function smpRowHtml(d, i){
+  const st = d.status || 'Requested';
+  const done = st === 'Delivered';
+  const p = pDate(d);
+  const due = st === 'Requested' && smpDue(d), rb = readyBadge(d.dueNote);
+  const note = rb || (d.dueNote ? ` · <span title="${esc(d.dueNote)}">${esc(d.dueNote)}</span>` : '');
+  const when = p ? `<span class="mono">${esc(p.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}))}</span><span class="sub${due ? ' warn' : ''}">${esc(dayWord(d))}${note}</span>`
+    : `<span class="none">No day</span>${d.dueNote ? `<span class="sub">${rb || esc(d.dueNote)}</span>` : ''}`;
+  const so = String(d.so || '').split(/\s*·\s*/).filter(Boolean);
+  const soTxt = so.length ? so[0].replace(/^JB-/, '') + (so.length > 1 ? ' +' + (so.length - 1) : '') : '';
+  const live = !['Delivered','Past - no update'].includes(st);
+  const asked = d.requestedAt ? `<span class="sub">asked ${esc(fmtWhen(d.requestedAt))}</span>` : '';
+  const dl = done ? `<span class="mono">${esc(d.deliveredAt || '—')}</span><span class="sub lbl">delivered</span>` : `<span class="none">—</span>`;
+  const drv = blank(d.driverName) ? `<span class="none">No driver</span>` : `<span>${esc(d.driverName)}</span>`;
+  const tag = d.source === 'manual' ? '<span class="off">added by hand</span>' : '';
+  return `<div class="row${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
+    <div class="c-st">${statusChip(d, 'Status for ' + smpName(d))}</div>
+    <div class="cell c-awb"><button class="awb txt" data-open aria-label="Open ${esc(smpName(d))}"><span>${esc(smpName(d))}</span></button><span class="po"><span class="k">${esc(d.kind || 'Request')}</span>${esc(soTxt)}${tag}</span></div>
+    <div class="cell c-what">${d.items ? `<b>${esc(prod(d.items))}</b>` : `<span class="none">Items not in email</span>`}${d.deliverTo && d.title ? `<span title="${esc(d.title)}">${esc(d.title)}</span>` : ''}</div>
+    <div class="cell c-time">${when}</div>
+    <div class="cell c-place"><span${blank(d.requestedBy) ? ' class="none"' : ''}>${esc(d.requestedBy || '—')}</span>${asked}</div>
+    <div class="cell c-to">${dl}</div>
+    <div class="cell c-drv">${drv}${live ? ageSub(d, st === 'Requested' && smpDue(d) ? 2 : 0) : (blank(d.driverName) ? '' : '<span class="sub lbl">driver</span>')}</div>
+    ${icon('chev', 'c-go')}
+  </div>`;
+}
+function rowHtml(d, i){
+  if (mode === 'smp') return smpRowHtml(d, i);
+  if (mode === 'farm') return farmRowHtml(d, i);
+  const done = d.status === 'Picked up';
+  const rel = released(d);
+  let time;
+  if (done) time = `<span class="mono">${esc(d.pickedUpAt || '—')}</span><span class="sub">picked up${d.pickedUpBy ? ' · ' + esc(d.pickedUpBy) : ''}</span>`;
+  else if (rel) time = `<span class="mono">${esc(d.releaseDate)} ${esc(d.releaseTime)}</span><span class="sub">released ${dur(Date.now() - rel)} ago</span>`;
+  else time = blank(d.tentativeReady) ? `<span class="none">—</span><span class="sub">tentative ready</span>` : `<span class="mono">${esc(d.tentativeReady)}</span><span class="sub">tentative ready</span>`;
+  const cl = !done ? closing(d) : null;
+  const place = `<span${blank(d.pickupLocation) ? ' class="none"' : ''}>${esc(d.pickupLocation || 'No terminal')}</span>` + (cl ? `<span class="sub${cl.warn && d.status === 'Ready - not picked up' ? ' warn' : ''}">${esc(cl.t)}</span>` : '');
+  const dest = done ? (d.deliveredTo || d.deliveryLocation) : d.deliveryLocation;
+  const to = `<span${blank(dest) ? ' class="none"' : ''}>${esc(dest || '—')}</span><span class="sub lbl">${done ? 'delivered to' : 'deliver to'}</span>`;
+  const drv = blank(d.driverName) ? `<span class="none">No driver</span>` : `<span>${esc(d.driverName)}</span>`;
+  const tag = d.source === 'manual' ? '<span class="off">added by hand</span>' : (!d.onLatestList && isOpen(d) && d.status !== 'Off list - check' ? '<span class="off" title="Not on the latest AIR FREIGHT list">off list</span>' : '');
+  return `<div class="row${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
+    <div class="c-st">${statusChip(d, 'Status for PO ' + (d.po || d.awb || ''))}</div>
+    <div class="cell c-awb"><button class="awb" data-open aria-label="Open PO ${esc(d.po || d.awb || '')}">${poHtml(d)}</button><span class="po"><span class="k">AWB</span>${esc(d.awb || '—')}${tag}</span></div>
+    <div class="cell c-what"><b>${esc(d.vendor || '—')}</b><span>${esc(d.product || '')}</span></div>
+    <div class="cell c-time">${time}</div>
+    <div class="cell c-place">${place}</div>
+    <div class="cell c-to">${to}</div>
+    <div class="cell c-drv">${drv}${!done ? ageSub(d, ['Ready - not picked up','Driver dispatched','Driver at airport'].includes(d.status) ? 3 : 0) : (blank(d.driverName) ? '' : '<span class="sub lbl">driver</span>')}</div>
+    ${icon('chev', 'c-go')}
+  </div>`;
+}
+
+function render(){
+  const all = [...docs.values()];
+  const vis = all.filter(matches);
+  const f = document.activeElement;
+  const refocus = f && f.matches && f.matches('#list [data-st]') ? f.closest('.row').dataset.id : null;
+  let html = '', i = 0, any = false;
+  for (const G of GROUPS) {
+    if (G.g === 'done' && view === 'open' && !q) continue;
+    const rows = vis.filter(d => G.when ? G.when(d) : G.st.includes(d.status || defStatus()))
+      .sort(G.g === 'done' ? (a, b) => String(b.lastEmailAt || '').localeCompare(String(a.lastEmailAt || '')) : sortRows);
+    if (!rows.length) continue;
+    any = true;
+    const note = G.note ? `<p>${esc(G.note)}</p>` : '';
+    const head = `<h2>${esc(G.title)}</h2><span class="count">${rows.length}</span>`;
+    let body = '';
+    if (mode === 'farm' && (G.g === 'ready' || G.g === 'coming')) {
+      const pl = d => d.place || 'Place not in email';
+      rows.sort((a, b) => (pl(a) === 'Place not in email') - (pl(b) === 'Place not in email') || pl(a).localeCompare(pl(b)) || sortRows(a, b));
+      let cur = null;
+      for (const d of rows) {
+        if (pl(d) !== cur) { cur = pl(d); const n = rows.filter(x => pl(x) === cur).length; body += `<div class="pgrp">${icon('truck')}<b>${esc(cur)}</b><span>${n} load${n === 1 ? '' : 's'}</span></div>`; }
+        body += rowHtml(d, i++);
+      }
+    } else body = rows.map(d => rowHtml(d, i++)).join('');
+    html += G.fold
+      ? `<details class="grp" data-g="${G.g}" id="g-${G.g}"${(G.g === 'done' && doneOpen) || q ? ' open' : ''}><summary class="grp-h">${head}${icon('chev', 'chev')}${note}</summary><div class="rows">${body}</div></details>`
+      : `<section class="grp" data-g="${G.g}" id="g-${G.g}"><header class="grp-h">${head}${note}</header><div class="rows">${body}</div></section>`;
+  }
+  if (any) html = `<div class="colhead" aria-hidden="true">${C().cols.map(c => `<span>${esc(c)}</span>`).join('')}<span></span></div>` + html;
+  else html = q
+    ? `<div class="empty"><b>No ${C().unit} matches “${esc(q)}”</b>${mode === 'smp' ? 'Try a place, SO number, item or person.' : mode === 'farm' ? 'Try a PO, load number, pickup place or driver name.' : 'Try a PO, AWB, vendor or driver name.'}</div>`
+    : `<div class="empty"><b>Nothing to show</b>${!db ? 'Waiting for the board to load.' : mode === 'smp' ? (!loaded.smp || !docs.size ? 'No deliveries yet. They appear after the next email sync.' : view === 'list' ? 'No deliveries asked for today or tomorrow.' : 'No open deliveries.') : mode === 'farm' ? (!loaded.farm || !docs.size ? 'No pickups yet. They appear after the next email sync.' : view === 'list' ? 'No pickups booked for today or tomorrow.' : 'No open pickups.') : (view === 'list' ? 'No open shipments on today’s AIR FREIGHT list.' : 'No open shipments.')}</div>`;
+  $('list').innerHTML = html;
+  const det = $('g-done'); if (det) det.addEventListener('toggle', () => { if (!q) doneOpen = det.open; });
+  if (refocus) { const s = $('list').querySelector(`.row[data-id="${CSS.escape(refocus)}"] [data-st]`); if (s) s.focus(); }
+  if (docs.size) rendered = true;
+  hero(all);
+  sideInfo();
+}
+
+/* ---------- counts on the switch + today strip (both boards) ---------- */
+function sideInfo(){
+  if (!db) return;
+  const a = [...store.air.values()].filter(d => d.status === 'Ready - not picked up').length;
+  const f = [...store.farm.values()].filter(FARM_GROUPS[0].when).length;
+  const s = [...store.smp.values()].filter(SMP_GROUPS[0].when).length;
+  for (const [id, n, ok, l] of [['cnt-air', a, loaded.air, 'released at the airport, no driver'], ['cnt-farm', f, loaded.farm, 'due, no driver yet'], ['cnt-smp', s, loaded.smp, 'waiting on dispatch']]) {
+    const el = $(id); el.textContent = ok ? n : ''; el.classList.toggle('hot', n > 0); el.title = n + ' ' + l;
+  }
+  todayStrip();
+}
+function todayItems(){
+  const out = [], ts = todayStr(), now = new Date();
+  for (const d of store.farm.values()) {
+    if (d.pickupDate !== ts) continue;
+    const st = d.status || 'Scheduled', t = noteTime(d.readyNote);
+    out.push({m:'farm', id:d.id, min: t ? t[0] * 60 + t[1] : null, po: pos(d)[0] || 'No PO', where: d.place || '', done: st === 'At warehouse',
+      tone: st === 'Scheduled' ? 'accent' : (FARM_TONE[st] || 'neutral'),
+      what: st === 'Scheduled' ? (t ? (/appoint|appt/i.test(d.readyNote) ? 'appointment' : 'ready') + ' · no driver' : 'pickup · no driver') : FARM_LABEL[st].toLowerCase() + (d.driverName ? ' · ' + d.driverName : '')});
+  }
+  for (const d of store.smp.values()) {
+    if (d.dueDate !== ts) continue;
+    const st = d.status || 'Requested', t = noteTime(d.dueNote);
+    out.push({m:'smp', id:d.id, min: t ? t[0] * 60 + t[1] : null, po: smpName(d), where: d.items || d.kind || '', done: st === 'Delivered',
+      tone: st === 'Requested' ? 'accent' : (SMP_TONE[st] || 'neutral'),
+      what: st === 'Requested' ? (d.kind || 'delivery').toLowerCase() + ' · no reply yet' : SMP_LABEL[st].toLowerCase() + (d.driverName ? ' · ' + d.driverName : '')});
+  }
+  for (const d of store.air.values()) {
+    const st = d.status || 'Not ready yet', rel = released(d);
+    let min, what;
+    if (rel && rel.toDateString() === now.toDateString()) { min = rel.getHours() * 60 + rel.getMinutes(); what = 'released'; }
+    else {
+      const m = /^(\d{1,2})[-\s/]([a-z]{3})\D*?(\d{1,2}):(\d{2})/i.exec(d.tentativeReady || '');
+      if (!m || +m[1] !== now.getDate() || MON[m[2].toLowerCase()] !== now.getMonth()) continue;
+      min = +m[3] * 60 + +m[4]; what = 'tentative ready';
+    }
+    out.push({m:'air', id:d.id, min, po: pos(d)[0] || d.awb || 'No PO', where: d.pickupLocation || d.vendor || '', done: st === 'Picked up',
+      tone: AIR_TONE[st] || 'neutral', what: st === 'Picked up' ? 'picked up' : st === 'Ready - not picked up' ? what + ' · no driver' : AIR_LABEL[st].toLowerCase()});
+  }
+  return out.sort((x, y) => (x.min ?? -1) - (y.min ?? -1) || x.po.localeCompare(y.po));
+}
+function todayStrip(){
+  const el = $('today'), items = todayItems(), now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes(), nowLi = `<li class="now"><span>Now</span></li>`;
+  let html = '', put = false;
+  for (const it of items) {
+    if (!put && it.min != null && it.min > nowMin) { html += nowLi; put = true; }
+    html += `<li><button class="tchip t-${it.tone}${it.done ? ' done' : ''}" data-tm="${it.m}" data-tid="${esc(it.id)}" title="Open ${it.m === 'smp' ? '' : 'PO '}${esc(it.po)}">
+      <span class="tt">${it.min == null ? 'Any time' : esc(fmtHM(Math.floor(it.min / 60), it.min % 60))}</span>
+      <span class="tp${it.m === 'smp' ? ' txt' : ''}">${icon(COPY[it.m].icon)}<span>${esc(it.po)}</span></span>
+      <span class="tw">${esc(it.where || '—')}</span><span class="ts">${esc(it.what)}</span></button></li>`;
+  }
+  if (items.length && !put) html += nowLi;
+  el.hidden = false;
+  el.innerHTML = `<div class="today-h"><h2>Today</h2><span>${esc(now.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'}))} · all three boards</span><span class="count">${items.length}</span></div>`
+    + (items.length ? `<ol class="tl">${html}</ol>` : `<p class="today-empty">Nothing booked for today on any board.</p>`);
+}
+$('today').addEventListener('click', e => {
+  const b = e.target.closest('.tchip'); if (!b) return;
+  if (b.dataset.tm !== mode) setMode(b.dataset.tm);
+  if (docs.has(b.dataset.tid)) openDrawer('edit', b.dataset.tid);
+});
+
+function farmHero(all){
+  const by = s => all.filter(d => s.includes(d.status || 'Scheduled'));
+  const due = all.filter(FARM_GROUPS[0].when);
+  const n = $('h-n');
+  n.textContent = db ? due.length : '–';
+  n.classList.toggle('zero', !!db && due.length === 0);
+  $('hero-label').textContent = db && due.length === 0 ? 'Every pickup due today has a driver'
+    : due.length === 1 ? 'Pickup due with no driver yet' : 'Pickups due with no driver yet';
+  const first = due.slice().sort(sortRows)[0];
+  $('h-sub').innerHTML = first
+    ? `Earliest: PO <span class="mono">${esc(first.po)}</span> at ${esc(first.place || 'unknown place')}${first.product ? ' · ' + esc(prod(first.product)) : ''}, ${esc(dayWord(first))}${first.readyNote ? ' · ' + esc(first.readyNote) : ''}`
+    : (db && docs.size ? 'Nothing waiting on a driver.' : '');
+  const wk = ymd(new Date(Date.now() - 7 * 864e5));
+  const K = [
+    ['out', by(['Driver assigned','Picked up - on the way']).length, 'Driver on it'],
+    ['coming', all.filter(FARM_GROUPS[3].when).length, 'Coming up'],
+    ['check', by(['Check']).length, 'To check'],
+    ['done', all.filter(d => d.status === 'At warehouse' && (!d.pickupDate || d.pickupDate >= wk)).length, 'At warehouse · 7 days']
+  ];
+  $('kpis').innerHTML = K.map(([g, v, l]) => `<li><button class="kpi" data-g="${g}"><b>${db ? v : '–'}</b><span>${esc(l)}</span></button></li>`).join('');
+}
+function smpHero(all){
+  const by = s => all.filter(d => s.includes(d.status || 'Requested'));
+  const wait = all.filter(SMP_GROUPS[0].when);
+  const n = $('h-n');
+  n.textContent = db ? wait.length : '–';
+  n.classList.toggle('zero', !!db && wait.length === 0);
+  $('hero-label').textContent = db && wait.length === 0 ? 'Every delivery asked for has a reply from dispatch'
+    : wait.length === 1 ? 'Delivery asked for, no reply from dispatch yet' : 'Deliveries asked for, no reply from dispatch yet';
+  const first = wait.slice().sort(sortRows)[0];
+  $('h-sub').innerHTML = first
+    ? `Oldest: <b>${esc(smpName(first))}</b>${first.items ? ' · ' + esc(prod(first.items)) : ''}${first.requestedBy ? ', asked by ' + esc(first.requestedBy) : ''}${first.requestedAt ? ' ' + dur(Date.now() - new Date(first.requestedAt)) + ' ago' : ''}`
+    : (db && docs.size ? 'Nothing waiting on dispatch.' : '');
+  const wk = ymd(new Date(Date.now() - 7 * 864e5));
+  const K = [
+    ['out', by(['Acknowledged','Released','Out for delivery']).length, 'Dispatch on it'],
+    ['coming', all.filter(SMP_GROUPS[3].when).length, 'Coming up'],
+    ['check', by(['Check']).length, 'To check'],
+    ['done', all.filter(d => d.status === 'Delivered' && (!d.dueDate || d.dueDate >= wk)).length, 'Delivered · 7 days']
+  ];
+  $('kpis').innerHTML = K.map(([g, v, l]) => `<li><button class="kpi" data-g="${g}"><b>${db ? v : '–'}</b><span>${esc(l)}</span></button></li>`).join('');
+}
+function hero(all){
+  if (mode === 'smp') return smpHero(all);
+  if (mode === 'farm') return farmHero(all);
+  const by = s => all.filter(d => s.includes(d.status));
+  const ready = by(['Ready - not picked up']);
+  const n = $('h-n');
+  n.textContent = db ? ready.length : '–';
+  n.classList.toggle('zero', !!db && ready.length === 0);
+  $('hero-label').textContent = db && ready.length === 0 ? 'Nothing released and waiting at the airport'
+    : ready.length === 1 ? 'Shipment released at the airport, not picked up' : 'Shipments released at the airport, not picked up';
+  const oldest = ready.map(d => [d, released(d)]).filter(x => x[1]).sort((a, b) => a[1] - b[1])[0];
+  $('h-sub').innerHTML = oldest
+    ? `Waiting longest: PO <span class="mono">${esc(pos(oldest[0]).join(', ') || oldest[0].awb)}</span> · ${esc(oldest[0].vendor || '')} ${esc((oldest[0].product || '').toLowerCase())}, released ${dur(Date.now() - oldest[1])} ago${oldest[0].pickupLocation ? ' at ' + esc(oldest[0].pickupLocation) : ''}`
+    : (ready.length ? 'Release times aren’t in the emails yet.' : (db && docs.size ? 'Everything released has a pickup confirmed.' : ''));
+  const wk = Date.now() - 7 * 864e5;
+  const K = [
+    ['out', by(['Driver dispatched','Driver at airport']).length, 'Driver on it'],
+    ['coming', by(['Not ready yet','Arrived - not ready']).length, 'Coming in'],
+    ['check', by(['Off list - check']).length, 'To check'],
+    ['done', all.filter(d => d.status === 'Picked up' && (!d.lastEmailAt || new Date(d.lastEmailAt) > wk)).length, 'Picked up · 7 days']
+  ];
+  $('kpis').innerHTML = K.map(([g, v, l]) => `<li><button class="kpi" data-g="${g}"><b>${db ? v : '–'}</b><span>${esc(l)}</span></button></li>`).join('');
+}
+
+/* ---------- sync line ---------- */
+function syncLine(){
+  const el = $('sync');
+  if (!meta || !meta.syncedAt) { el.className = 'sync off'; if (db) $('sync-t').textContent = 'Waiting for the first email sync'; return; }
+  const old = Date.now() - new Date(meta.syncedAt) > (mode === 'smp' ? 16 : mode === 'farm' ? 4 : 5) * 3600e3;
+  el.className = 'sync' + (old ? ' stale' : '');
+  $('sync-t').textContent = `Email sync ${fmtWhen(meta.syncedAt)}` + (mode === 'air' && meta.latestList?.subject ? ` · ${meta.latestList.subject}` : '');
+  el.title = (mode === 'smp' ? 'Updates from Outlook sample and sprinter emails at 9, 12, 3 and 6' : mode === 'farm' ? 'Updates from Outlook pickup emails every 3 hours' : 'Updates from the Outlook Airport folder at 9, 12, 3 and 6') + (old ? '. The last sync is older than expected.' : '');
+}
+
+/* ---------- saving ---------- */
+function save(id, patch){
+  if (!db) { toast('Not connected – change not saved'); return Promise.resolve(); }
+  const coll = C().coll;
+  const run = () => db.doc(coll + '/' + id).update(Object.assign(patch, {editedAt: new Date().toISOString()})).catch(e => toast('Could not save: ' + (e?.message || e)));
+  const p = (pending.get(id) || Promise.resolve()).then(run);
+  pending.set(id, p);
+  return p;
+}
+function saveField(id, f, v){
+  const d = docs.get(id); if (!d) return;
+  if ((d[f] ?? '') === v) return;
+  save(id, {[f]: v, manual: Object.assign({}, d.manual || {}, {[f]: true})});
+}
+
+/* ---------- drawer ---------- */
+const resetBtn = () => `<button class="btn quiet" data-reset title="Let the email sync update every field of this shipment again">${icon('undo')}Use email values</button>`;
+function field(f, label, mono, list, d){
+  const m = d && d.manual && d.manual[f] ? ' m' : '';
+  return `<label class="fld${m}"><span class="fl">${esc(label)}<em class="ed" title="Set by dispatch – the email sync leaves this alone">edited</em></span><input data-f="${f}"${mono ? ' class="mono"' : ''}${list ? ` list="${list}"` : ''} value="${esc(d ? d[f] : '')}" autocomplete="off"${!d && f === 'po' ? ' required placeholder="JB574231"' : !d && f === 'awb' ? ' placeholder="014-12345678"' : !d && f === 'pickupDate' ? ` placeholder="${todayStr()}"` : ''}></label>`;
+}
+function termHtml(d){
+  const p = findPlace(d && d.pickupLocation); if (!p) return '';
+  return `<div class="term"><b>${esc(p.name)}</b><a class="mono" href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}">${esc(p.phone)}</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a><span>Today <span class="mono">${esc(p.h[dayIdx()])}</span></span></div>`;
+}
+function trailHtml(d){
+  const li = [];
+  if (d.requestedBy) li.push(['Asked', `${esc(d.requestedBy)}<small>${esc(fmtWhen(d.requestedAt))}${d.title ? ' · ' + esc(d.title) : ''}</small>`]);
+  if (d.deliveredAt && mode === 'smp') li.push(['Delivered', `<span class="mono">${esc(d.deliveredAt)}</span>`]);
+  if (d.announcedBy) li.push(['Booked', `${esc(d.announcedBy)}${d.lastEmailSubject ? `<small>${esc(d.lastEmailSubject.replace(/^((RE|FW|FWD):\s*)+/i, ''))}</small>` : ''}`]);
+  if (d.releasedBy || d.releaseDate) li.push(['Released', `<span class="mono">${esc([d.releaseDate, d.releaseTime].filter(Boolean).join(' ') || '—')}</span>${d.releasedBy ? `<small>by ${esc(d.releasedBy)}</small>` : ''}`]);
+  if (d.pickedUpAt) li.push(['Picked up', `<span class="mono">${esc(d.pickedUpAt)}</span>${d.pickedUpBy || d.deliveredTo ? `<small>${esc([d.pickedUpBy && 'by ' + d.pickedUpBy, d.deliveredTo && 'to ' + d.deliveredTo].filter(Boolean).join(' · '))}</small>` : ''}`]);
+  if (d.emailNotes) li.push(['Updates', esc(d.emailNotes)]);
+  if (d.lastEmailFrom) li.push(['Last email', `${esc(d.lastEmailFrom)}<small>${esc(fmtWhen(d.lastEmailAt))}${d.lastEmailSubject ? ' · ' + esc(d.lastEmailSubject) : ''}</small>`]);
+  if (!li.length) return `<p class="dw-what">No emails about this ${C().unit} yet.</p>`;
+  return '<ol class="trail">' + li.map(([k, v]) => `<li><span class="k">${k}</span><span class="v">${v}</span></li>`).join('') + '</ol>';
+}
+function buildDrawer(){
+  const isNew = drawer.mode === 'new';
+  const d = isNew ? null : docs.get(drawer.id);
+  const st = d ? statusChip(d, 'Status') : `<span class="eyebrow" style="margin:0">New ${C().unit}</span>`;
+  const groups = FIELD_GROUPS.map(([t, fs]) => `<section class="dw-sec"><h3>${t}</h3><div class="fields">${fs.map(x => field(x[0], x[1], x[2], x[3], d)).join('')}</div>${t === 'At the airport' ? `<div data-term>${termHtml(d)}</div>` : ''}</section>`).join('');
+  const notesM = d && d.manual && d.manual.notes ? ' m' : '';
+  $('dw-in').innerHTML = `
+    <header class="dw-h">
+      <div class="dw-top">${st}<button class="btn quiet x" data-close aria-label="Close">${icon('x')}</button></div>
+      <h2 class="dw-awb${mode === 'smp' ? ' txt' : ''}" id="dw-awb">${d ? poTitle(d) : C().add}</h2>
+      <p class="dw-what" data-what>${d ? esc(subTitle(d)) : mode === 'smp' ? 'Fill in where it goes and what you know. Requests from email are added on their own.' : mode === 'farm' ? 'Fill in the PO and what you know. The PO is what links the pickup to the pickup emails.' : 'Fill in the PO and what you know. Add the AWB too if you have it: that is what links the shipment to the Airport emails.'}</p>
+    </header>
+    <div class="dw-b">
+      ${groups}
+      <section class="dw-sec"><h3>Notes</h3><label class="fld wide${notesM}"><span class="fl">Split shipments, updated ETAs, etc.<em class="ed">edited</em></span><textarea data-f="notes">${esc(d ? d.notes : '')}</textarea></label></section>
+      ${d ? `<section class="dw-sec"><h3>From email</h3><div data-trail>${trailHtml(d)}</div></section>` : ''}
+    </div>
+    <footer class="dw-f">${isNew
+      ? `<span class="hint">${mode === 'smp' ? 'Deliver to is required.' : 'PO is required.'}</span><button class="btn" data-close>Cancel</button><button class="btn primary" data-create>${icon('plus')}${C().add}</button>`
+      : `<span class="hint">Changes save when you leave a field.</span><span data-reset-wrap>${hasManual(d) && d.source !== 'manual' ? resetBtn() : ''}</span><button class="btn" data-close>Done</button>`}</footer>`;
+}
+function openDrawer(mode, id){
+  drawer = {mode, id};
+  buildDrawer();
+  const dlg = $('dw');
+  if (!dlg.open) { dlg.showModal(); void dlg.offsetWidth; dlg.classList.add('in'); }
+  const first = dlg.querySelector(mode === 'new' ? '[data-f]' : '.x');
+  if (first) first.focus();
+}
+function closeDrawer(){
+  const dlg = $('dw'); if (!dlg.open) return;
+  const ae = document.activeElement;
+  if (ae && ae.dataset && ae.dataset.f) ae.blur(); // commits a pending change
+  dlg.classList.remove('in');
+  setTimeout(() => { dlg.close(); drawer = null; }, RM.matches ? 0 : 300);
+}
+function refreshDrawer(){
+  if (!drawer || drawer.mode !== 'edit') return;
+  const d = docs.get(drawer.id); if (!d) { closeDrawer(); return; }
+  const dlg = $('dw');
+  dlg.querySelectorAll('[data-f]').forEach(el => {
+    const f = el.dataset.f;
+    if (el !== document.activeElement && !el.dataset.dirty) el.value = d[f] ?? '';
+    el.closest('.fld')?.classList.toggle('m', !!(d.manual && d.manual[f]));
+  });
+  const s = dlg.querySelector('[data-st]');
+  if (s && s !== document.activeElement) { s.value = d.status || defStatus(); s.closest('.chip').className = 'chip t-' + (TONE[s.value] || 'neutral'); }
+  $('dw-awb').innerHTML = poTitle(d);
+  dlg.querySelector('[data-what]').textContent = subTitle(d);
+  const tr = dlg.querySelector('[data-trail]'); if (tr) tr.innerHTML = trailHtml(d);
+  const tm = dlg.querySelector('[data-term]'); if (tm) tm.innerHTML = termHtml(d);
+  const rw = dlg.querySelector('[data-reset-wrap]'); if (rw && !rw.contains(document.activeElement)) rw.innerHTML = hasManual(d) && d.source !== 'manual' ? resetBtn() : '';
+}
+
+const dw = $('dw');
+dw.addEventListener('cancel', e => { e.preventDefault(); closeDrawer(); });
+dw.addEventListener('click', async e => {
+  if (e.target === dw || e.target.closest('[data-close]')) { closeDrawer(); return; }
+  if (e.target.closest('[data-reset]')) { await save(drawer.id, {manual: {}}); toast('The next email sync will update this shipment again'); return; }
+  if (e.target.closest('[data-create]')) createShipment();
+});
+dw.addEventListener('input', e => {
+  if (e.target.dataset.f) e.target.dataset.dirty = '1';
+  if (drawer?.mode === 'new' && e.target.dataset.f === (mode === 'smp' ? 'deliverTo' : 'po')) $('dw-awb').textContent = e.target.value.trim() || C().add;
+});
+dw.addEventListener('change', e => {
+  const el = e.target;
+  if (!drawer || drawer.mode !== 'edit') return;
+  if (el.matches('[data-st]')) { saveField(drawer.id, 'status', el.value); el.closest('.chip').className = 'chip t-' + (TONE[el.value] || 'neutral'); return; }
+  const f = el.dataset.f; if (!f) return;
+  delete el.dataset.dirty;
+  saveField(drawer.id, f, el.value.trim());
+  el.closest('.fld')?.classList.add('m');
+});
+async function createShipment(){
+  if (!db) { toast('Not connected yet'); return; }
+  const v = {};
+  dw.querySelectorAll('[data-f]').forEach(el => v[el.dataset.f] = el.value.trim());
+  if (mode === 'smp') {
+    if (!v.deliverTo) { toast('Add where it goes first'); dw.querySelector('[data-f=deliverTo]').focus(); return; }
+    if (v.dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(v.dueDate)) { toast('Write the day as YYYY-MM-DD'); dw.querySelector('[data-f=dueDate]').focus(); return; }
+    const id = 'man-' + Date.now().toString(36);
+    const manual = Object.fromEntries(Object.keys(v).filter(k => v[k]).map(k => [k, true]));
+    try {
+      await db.doc('deliveries/' + id).set(Object.assign(v, {status:'Requested', source:'manual', requestedAt:new Date().toISOString(), manual, editedAt:new Date().toISOString()}));
+      closeDrawer(); toast('Delivery added');
+    } catch (err) { toast('Could not add: ' + (err?.message || err)); }
+    return;
+  }
+  if (!v.po) { toast('Add the PO first'); dw.querySelector('[data-f=po]').focus(); return; }
+  v.po = v.po.toUpperCase();
+  if ([...docs.values()].some(x => pos(x).includes(v.po))) { toast('That PO is already on the board'); return; }
+  if (mode === 'farm') {
+    const id = v.po.replace(/[^A-Za-z0-9]/g, '');
+    if (docs.has(id)) { toast('That PO is already on the board'); return; }
+    if (v.pickupDate && !/^\d{4}-\d{2}-\d{2}$/.test(v.pickupDate)) { toast('Write the pickup date as YYYY-MM-DD'); dw.querySelector('[data-f=pickupDate]').focus(); return; }
+    const manual = Object.fromEntries(Object.keys(v).filter(k => v[k]).map(k => [k, true]));
+    try {
+      await db.doc('pickups/' + id).set(Object.assign(v, {status:'Scheduled', source:'manual', manual, editedAt:new Date().toISOString()}));
+      closeDrawer(); toast('Pickup added');
+    } catch (err) { toast('Could not add: ' + (err?.message || err)); }
+    return;
+  }
+  const digits = v.awb.replace(/\D/g, '');
+  const id = digits.length === 11 ? digits : 'po-' + v.po.replace(/[^A-Za-z0-9]/g, '') + '-' + Date.now().toString(36);
+  if (digits.length === 11) v.awb = digits.slice(0, 3) + '-' + digits.slice(3);
+  if (docs.has(id)) { toast('That AWB is already on the board'); return; }
+  const manual = Object.fromEntries(Object.keys(v).filter(k => v[k]).map(k => [k, true]));
+  try {
+    await db.doc('shipments/' + id).set(Object.assign(v, {status:'Not ready yet', onLatestList:false, source:'manual', manual, editedAt:new Date().toISOString()}));
+    closeDrawer(); toast('Shipment added');
+  } catch (err) { toast('Could not add: ' + (err?.message || err)); }
+}
+
+/* ---------- list events ---------- */
+$('list').addEventListener('change', e => {
+  if (!e.target.matches('[data-st]')) return;
+  saveField(e.target.closest('.row').dataset.id, 'status', e.target.value);
+});
+$('list').addEventListener('click', e => {
+  if (e.target.closest('.chip, summary')) return;
+  const row = e.target.closest('.row'); if (!row) return;
+  openDrawer('edit', row.dataset.id);
+});
+$('kpis').addEventListener('click', e => {
+  const b = e.target.closest('.kpi'); if (!b) return;
+  const g = b.dataset.g;
+  if (g === 'done') { if (view === 'open') setView('all'); doneOpen = true; render(); }
+  const el = $('g-' + g);
+  if (el) el.scrollIntoView({behavior: RM.matches ? 'auto' : 'smooth', block: 'start'});
+  else toast('Nothing in that group' + (view === 'list' ? ' on today’s list' : ''));
+});
+function setView(v){
+  view = v;
+  for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.v === v);
+  try { localStorage.setItem('ap-view', v); } catch {}
+}
+$('seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.v === view) return;
+  setView(b.dataset.v); render();
+  const l = $('list'); l.classList.remove('fade'); void l.offsetWidth; l.classList.add('fade');
+});
+let qt; $('q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { q = e.target.value.trim(); render(); }, 120); });
+$('add').addEventListener('click', () => { if (!db) { toast('Not connected yet'); return; } openDrawer('new'); });
+try { const v = localStorage.getItem('ap-view'); if (['open','list','all'].includes(v)) setView(v); } catch {}
+
+/* ---------- board switch: airport / farm & warehouse ---------- */
+function setMode(m, quiet){
+  if (!COPY[m]) return;
+  if (drawer) { const dlg = $('dw'); dlg.classList.remove('in'); if (dlg.open) dlg.close(); drawer = null; }
+  mode = m;
+  const air = m === 'air';
+  [STATUSES, LABEL, TONE, GROUPS, FIELD_GROUPS] = SETS[m];
+  docs = store[m]; meta = metas[m];
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === m);
+  $('brand-i').innerHTML = `<use href="#i-${C().icon}"/>`;
+  document.title = 'Pick Ups – ' + C().title;
+  $('seg-list').textContent = C().list;
+  $('q').placeholder = C().q;
+  $('add-t').textContent = C().add; $('add').title = C().add;
+  $('foot').innerHTML = C().foot;
+  $('ref').hidden = !air;
+  $('list').classList.toggle('farm', !air);
+  document.querySelector('.hero .eyebrow').textContent = m === 'smp' ? 'Needs dispatch' : 'Needs a driver';
+  rendered = false; doneOpen = false;
+  try { localStorage.setItem('ap-mode', m); } catch {}
+  if (!quiet) { render(); syncLine(); const l = $('list'); l.classList.remove('fade'); void l.offsetWidth; l.classList.add('fade'); }
+}
+$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m); });
+try { const m = localStorage.getItem('ap-mode'); if (COPY[m]) setMode(m, true); } catch {}
+
+/* ---------- terminals ---------- */
+(() => {
+  const di = dayIdx(), days = ['Mon–Fri','Sat','Sun'];
+  $('places').innerHTML = PLACES.map(p => `<div class="place"><h3>${esc(p.name)}</h3><div class="links"><a class="mono" href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}">${esc(p.phone)}</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></div><dl class="hrs">${p.h.map((h, i) => `<dt>${days[i]}</dt><dd${i === di ? ' class="today"' : ''}>${esc(h)}</dd>`).join('')}</dl></div>`).join('');
+})();
+
+/* ---------- data: Firebase, handed over by the sign-in module below ---------- */
+(async () => {
+  db = await new Promise(r => { window.__pickupsDb = r; });
+  for (const m of ['air', 'farm', 'smp']) {
+    db.collection(COPY[m].coll).onSnapshot(snap => {
+      store[m] = new Map(snap.docs.map(s => [s.id, Object.assign({id: s.id}, s.data())]));
+      loaded[m] = true;
+      if (mode === m) { docs = store[m]; render(); refreshDrawer(); } else sideInfo();
+    }, err => { if (mode === m) $('sync-t').textContent = 'Could not load ' + COPY[m].unit + 's: ' + (err?.message || err); });
+    db.doc(COPY[m].meta).onSnapshot(s => { metas[m] = s.exists ? s.data() : null; if (mode === m) { meta = metas[m]; syncLine(); } }, () => {});
+  }
+})();
+// keep "released … ago" and closing times current
+setInterval(() => { if (!document.querySelector('#list [data-st]:focus')) render(); syncLine(); }, 60000);
+
+addEventListener('claude:export', e => e.detail.setRows('#list', [...docs.values()].filter(matches).sort(sortRows).map(d => mode === 'smp' ? ({
+  'Deliver to': d.deliverTo, Type: d.kind, Status: d.status, Items: d.items, 'SO / TO': d.so, Day: d.dueDate, 'Time / note': d.dueNote,
+  'Asked by': d.requestedBy, 'Email subject': d.title, 'Driver name': d.driverName, 'Delivered at': d.deliveredAt, Notes: d.notes, 'From email': d.emailNotes
+}) : mode === 'farm' ? ({
+  PO: d.po, Load: d.pl, Status: d.status, 'Pickup from': d.place, Product: d.product, 'Pickup date': d.pickupDate, 'Ready / appointment': d.readyNote,
+  Temp: d.temp, Container: d.container, 'Driver name': d.driverName, 'Delivered to': d.deliveredTo, Door: d.door, Trailer: d.trailer, Notes: d.notes, 'From email': d.emailNotes
+}) : ({
+  PO: d.po, AWB: d.awb, Status: d.status, Vendor: d.vendor, Product: d.product, 'Tentative ready': d.tentativeReady,
+  'Pickup location': d.pickupLocation, 'Close time': d.closeTime, 'Delivery location': d.deliveryLocation,
+  'Release date': d.releaseDate, 'Release time': d.releaseTime, 'Driver arrival at airport': d.driverArrival,
+  'Driver name': d.driverName, 'Temp gun': d.tempGun, Notes: d.notes, 'From email': d.emailNotes
+}))));
+render();
+}
+</script>
+<script type="module">
+/* ---------- Firebase: sign-in, access check, and the db the board uses ---------- */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, doc, getDoc, getDocs, query, limit, onSnapshot, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const FIREBASE_CONFIG = {apiKey:"AIzaSyBHf4cFvXe7CvVnvJzc1mUeJzxVZz2QEaw",authDomain:"pick-ups-90c69.firebaseapp.com",projectId:"pick-ups-90c69",storageBucket:"pick-ups-90c69.firebasestorage.app",messagingSenderId:"845930817486",appId:"1:845930817486:web:5bb40ed0cb738234d82d9f"};
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app), fs = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let creating = false, started = false;
+
+function gate(text, show){ $('gate').hidden = false; $('gate-p').textContent = text; $('gate-f').hidden = show !== 'form'; $('gate-wait').hidden = show !== 'wait'; }
+function msg(t, ok){ const m = $('gate-msg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok); }
+function setCreating(on){
+  creating = on;
+  $('g-go').textContent = on ? 'Create login' : 'Sign in';
+  $('g-mode').textContent = on ? 'Already have a login? Sign in' : 'New here? Create your login';
+  $('g-reset').hidden = on;
+  $('g-pw').autocomplete = on ? 'new-password' : 'current-password';
+  $('gate-p').textContent = on ? 'Use your work email and choose a password (8+ characters). We’ll email you a link to confirm it.' : 'Sign in with your work email.';
+  msg('');
+}
+const why = e => ({'auth/invalid-credential':'Email or password is wrong.','auth/wrong-password':'Email or password is wrong.','auth/user-not-found':'No login for that email yet. Choose “Create your login”.',
+  'auth/email-already-in-use':'That email already has a login. Sign in instead.','auth/weak-password':'Choose a longer password (8+ characters).','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.',
+  'auth/invalid-email':'That email doesn’t look right.','auth/network-request-failed':'No connection. Check the internet and try again.'})[e?.code] || (e?.message || String(e));
+
+$('g-mode').addEventListener('click', () => setCreating(!creating));
+$('gate-f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('g-email').value.trim().toLowerCase(), pw = $('g-pw').value;
+  $('g-go').disabled = true; msg('');
+  try {
+    if (creating) { const c = await createUserWithEmailAndPassword(auth, email, pw); await sendEmailVerification(c.user); }
+    else await signInWithEmailAndPassword(auth, email, pw);
+  } catch (err) { msg(why(err)); }
+  $('g-go').disabled = false;
+});
+$('g-reset').addEventListener('click', async () => {
+  const email = $('g-email').value.trim();
+  if (!email) { msg('Type your email first, then choose “Forgot password”.'); $('g-email').focus(); return; }
+  try { await sendPasswordResetEmail(auth, email); msg('If that email has a login, a reset link is on its way.', true); } catch (err) { msg(why(err)); }
+});
+$('w-again').addEventListener('click', async () => { if (!auth.currentUser) return; await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); check(auth.currentUser); });
+$('w-resend').addEventListener('click', async () => { try { await sendEmailVerification(auth.currentUser); $('wait-msg').textContent = 'Sent again. Check your inbox (and junk mail).'; } catch (err) { $('wait-msg').textContent = why(err); } });
+$('w-out').addEventListener('click', () => signOut(auth));
+$('signout').addEventListener('click', () => signOut(auth).then(() => location.reload()));
+
+async function check(user){
+  if (!user) { gate('Sign in with your work email.', 'form'); setCreating(creating); return; }
+  try { await getDoc(doc(fs, 'meta/sync')); }
+  catch (err) {
+    if (err?.code !== 'permission-denied') { gate('Could not reach the board: ' + why(err), 'wait'); $('wait-msg').textContent = ''; return; }
+    if (!user.emailVerified) { gate('Confirm your email', 'wait'); $('wait-msg').classList.add('ok'); $('wait-msg').textContent = 'We sent a link to ' + user.email + '. Click it, then come back and choose “I’ve confirmed it”.'; $('w-resend').hidden = false; return; }
+    gate('Not on the list yet', 'wait'); $('wait-msg').classList.remove('ok');
+    $('wait-msg').textContent = user.email + ' can sign in, but isn’t on the Pick Ups list. Ask whoever runs the board to add it, then choose “I’ve confirmed it”.'; $('w-resend').hidden = true; return;
+  }
+  $('gate').hidden = true;
+  $('who').hidden = false; $('who-e').textContent = user.email;
+  // Only admins may list the people collection, so a successful read means "show People".
+  getDocs(query(collection(fs, 'staff'), limit(1))).then(() => { $('people-b').hidden = false; $('people-sep').hidden = false; }).catch(() => {});
+  if (started) return; started = true;
+  const by = () => auth.currentUser?.email || '';
+  const wrapSnap = s => ({ exists: s.exists(), data: () => s.data() });
+  window.__pickupsDb({
+    collection: c => ({ onSnapshot: (ok, bad) => onSnapshot(collection(fs, c), s => ok({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }), bad) }),
+    doc: p => { const r = doc(fs, p); return {
+      onSnapshot: (ok, bad) => onSnapshot(r, s => ok(wrapSnap(s)), bad),
+      update: patch => updateDoc(r, Object.assign({}, patch, { editedBy: by() })),
+      set: v => setDoc(r, Object.assign({}, v, { editedBy: by() }))
+    }; }
+  });
+}
+onAuthStateChanged(auth, check);
+
+/* ---------- People (admins only) ---------- */
+const dlg = $('people');
+let unsubPeople = null;
+$('people-b').addEventListener('click', () => {
+  dlg.showModal();
+  if (unsubPeople) return;
+  unsubPeople = onSnapshot(collection(fs, 'staff'), s => {
+    const me = auth.currentUser?.email.toLowerCase();
+    $('plist').innerHTML = s.docs.map(d => d.id).sort().map(id => { const v = s.docs.find(x => x.id === id).data();
+      return `<li><span>${esc(id)}</span>${v.admin ? '<em>admin</em>' : ''}${v.sync ? '<em>email sync</em>' : ''}${id === me ? '' : `<button class="btn quiet" data-rm="${esc(id)}">Remove</button>`}</li>`; }).join('');
+  }, err => { $('plist').innerHTML = `<li>${esc(why(err))}</li>`; });
+});
+$('p-close').addEventListener('click', () => dlg.close());
+$('plist').addEventListener('click', async e => {
+  const id = e.target.closest('[data-rm]')?.dataset.rm; if (!id) return;
+  if (!confirm('Remove ' + id + ' from Pick Ups? They will no longer be able to open the board.')) return;
+  try { await deleteDoc(doc(fs, 'staff', id)); } catch (err) { alert(why(err)); }
+});
+$('p-add').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = $('p-email').value.trim().toLowerCase(); if (!id) return;
+  try { await setDoc(doc(fs, 'staff', id), { addedBy: auth.currentUser.email, addedAt: new Date().toISOString(), sync: $('p-sync').checked }); $('p-email').value = ''; $('p-sync').checked = false; }
+  catch (err) { alert(why(err)); }
+});
+</script>
+</body>
+</html>
