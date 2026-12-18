@@ -415,14 +415,14 @@ dialog.drawer.in::backdrop{opacity:1}
     <h2>Admin</h2>
     <p>Everyone opens the board with the shared password. Change it here when someone leaves: everyone is then signed out within the hour and needs the new password.</p>
     <form id="a-team">
-      <label>Shared password now <span class="sub" id="a-team-hint"></span><input id="a-team-old" type="password" autocomplete="off"></label>
+      <label>Shared password now <span class="sub" id="a-team-hint"></span><input id="a-team-old" type="password" autocomplete="one-time-code"></label>
       <label>New shared password (8+ characters)<input id="a-team-new" type="password" autocomplete="new-password" minlength="8" required></label>
       <div class="row2"><button class="btn primary" type="submit" id="a-team-go">Set shared password</button></div>
     </form>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <form id="a-sync">
       <p style="margin:0 0 8px">Email-sync login: the office PC uses it to put email results on the board. After changing it, run Set-PickUpsSyncLogin.ps1 on that PC with the same password.</p>
-      <label>Email-sync password now <span class="sub" id="a-sync-hint"></span><input id="a-sync-old" type="password" autocomplete="off"></label>
+      <label>Email-sync password now <span class="sub" id="a-sync-hint"></span><input id="a-sync-old" type="password" autocomplete="one-time-code"></label>
       <label>New email-sync password (8+ characters)<input id="a-sync-new" type="password" autocomplete="new-password" minlength="8" required></label>
       <div class="row2"><button class="btn primary" type="submit" id="a-sync-go">Set email-sync password</button></div>
     </form>
@@ -1253,17 +1253,23 @@ await setPersistence(side, inMemoryPersistence);
 const dlg = $('admin');
 function amsg(t, ok){ $('a-msg').textContent = t; $('a-msg').classList.toggle('ok', !!ok); }
 $('people-b').textContent = 'Admin';
-$('people-b').addEventListener('click', () => { amsg(''); $('a-team-hint').textContent = '(leave empty the first time)'; $('a-sync-hint').textContent = '(leave empty the first time)'; dlg.showModal(); });
+$('people-b').addEventListener('click', () => { amsg(''); $('a-team-hint').textContent = '(not needed the first time)'; $('a-sync-hint').textContent = '(not needed the first time)'; for (const id of ['a-team-old','a-team-new','a-sync-old','a-sync-new']) $(id).value = ''; dlg.showModal(); });
 $('a-close').addEventListener('click', () => dlg.close());
 async function setLogin(email, oldPw, newPw, label){
   try {
-    if (!oldPw) await createUserWithEmailAndPassword(side, email, newPw);
-    else { const c = await signInWithEmailAndPassword(side, email, oldPw); await updatePassword(c.user, newPw); }
+    // First time the login doesn't exist yet: create it, whatever is in the "now" box (browsers fill it in).
+    let made = false;
+    try { await createUserWithEmailAndPassword(side, email, newPw); made = true; }
+    catch (err) { if (err?.code !== 'auth/email-already-in-use') throw err; }
+    if (!made) {
+      if (!oldPw) { amsg(label + ' is already set: type the current one in the “now” box to change it.'); return false; }
+      const c = await signInWithEmailAndPassword(side, email, oldPw); await updatePassword(c.user, newPw);
+    }
     await signOut(side);
     amsg(label + ' set.', true);
     return true;
   } catch (err) {
-    amsg(err?.code === 'auth/email-already-in-use' ? label + ' already exists: type the current one in the first box.' : label + ': ' + why(err));
+    amsg(label + ': ' + (err?.code === 'auth/invalid-credential' ? 'the 
     return false;
   }
 }
