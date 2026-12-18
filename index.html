@@ -33,6 +33,7 @@ try { const t = localStorage.getItem('ap-theme'); if (t === 'light' || t === 'da
   /* semantic, muted */
   --ok:light-dark(#3d6a49,#93c4a0);      --ok-soft:light-dark(#e2ebe1,#1c2a21);
   --warn:light-dark(#835600,#e2b55e);    --warn-soft:light-dark(#f2e8cf,#2e2614);
+  --bad:light-dark(#b3201f,#ff8f85);     --bad-soft:light-dark(#fbe4e1,#3a1a1a);
   --info:light-dark(#3c5672,#a3bbd6);    --info-soft:light-dark(#e1e7ee,#1e2632);
   --neutral:light-dark(#55585d,#b0b1b5); --neutral-soft:light-dark(#e8e7e2,#26272a);
 
@@ -80,8 +81,10 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .gate-card [hidden]{display:none!important}
 .gate-msg{min-height:20px;font-size:13.5px;color:var(--warn)}
 .gate-msg.ok{color:var(--ok)}
-dialog.people{padding:0;border:0;background:none;max-width:calc(100vw - 32px)}
-dialog.people::backdrop{background:rgb(12 13 14 / .4)}
+dialog.people,dialog.qk{padding:0;border:0;background:none;max-width:calc(100vw - 32px)}
+dialog.people .gate-card,dialog.qk .gate-card{max-height:calc(100dvh - 32px);overflow:auto}
+.gate-card textarea{width:100%;padding:8px 10px;font:400 13px/1.5 var(--f-mono);border:1px solid var(--line-strong);border-radius:var(--r);background:var(--canvas);resize:vertical}
+dialog.people::backdrop,dialog.qk::backdrop{background:rgb(12 13 14 / .4)}
 .plist{list-style:none;margin:0 0 16px;padding:0;max-height:45vh;overflow:auto;border-top:1px solid var(--line)}
 .plist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .plist li span{flex:1;overflow:hidden;text-overflow:ellipsis}
@@ -90,8 +93,9 @@ dialog.people::backdrop{background:rgb(12 13 14 / .4)}
 .brand svg.i{width:20px;height:20px;color:var(--ink-2)}
 .modes button{display:inline-flex;align-items:center;gap:7px}
 .modes button .i{width:16px;height:16px}
-@media (max-width:720px){.top{grid-template-columns:auto minmax(0,1fr)}.top .modes{order:3;grid-column:1/-1;display:flex}.top .modes button{flex:1;justify-content:center}}
-@media (max-width:520px){.top .modes button{padding-left:6px;padding-right:6px;gap:5px;white-space:nowrap}.top .modes button>.i,.top .modes .lg{display:none}}
+.modes .sm{display:none}
+@media (max-width:1000px){.top{grid-template-columns:auto minmax(0,1fr)}.top .modes{order:3;grid-column:1/-1;display:flex}.top .modes button{flex:1;justify-content:center}}
+@media (max-width:520px){.top .modes button{padding-left:6px;padding-right:6px;gap:5px;white-space:nowrap}.top .modes button>.i,.top .modes .lg{display:none}.top .modes .sm{display:inline}}
 h1{margin:0;font:600 22px/1.1 var(--f-display);letter-spacing:-.01em}
 .sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3)}
 .sync .led{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
@@ -156,11 +160,11 @@ details.grp>summary:hover h2{text-decoration:underline;text-underline-offset:3px
 
 .row{display:grid;gap:6px 16px;padding:14px 8px;border-bottom:1px solid var(--line);cursor:pointer;
   grid-template-columns:minmax(0,1fr) auto;
-  grid-template-areas:"awb st" "what what" "time place" "to drv";
+  grid-template-areas:"awb st" "what what" "time place" "to drv" "act act";
   transition:background-color var(--fast) var(--ease)}
 .row:hover{background:var(--surface-2)}
 .row .c-st{grid-area:st}.row .c-awb{grid-area:awb}.row .c-what{grid-area:what}.row .c-time{grid-area:time}
-.row .c-place{grid-area:place}.row .c-to{grid-area:to}.row .c-drv{grid-area:drv}.row .c-go{display:none}
+.row .c-place{grid-area:place}.row .c-to{grid-area:to}.row .c-drv{grid-area:drv}.row .c-act{grid-area:act}
 .cell{display:flex;flex-direction:column;justify-content:center;gap:1px;font-size:14px}
 .cell .sub{font-size:12.5px;color:var(--ink-3)}
 .cell .sub.warn{color:var(--warn);font-weight:500}
@@ -189,17 +193,15 @@ details.grp>summary:hover h2{text-decoration:underline;text-underline-offset:3px
 
 @container list (min-width:640px){
   .row{grid-template-columns:184px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
-    grid-template-areas:"st awb what what what" ". time place to drv"}
+    grid-template-areas:"st awb what what act" "st time place to drv"}
   .chip{justify-self:start}
 }
-@container list (min-width:1060px){
+@container list (min-width:1120px){
   .colhead{display:grid;padding:16px 8px 8px;font:500 11.5px/1.2 var(--f-mono);text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);border-bottom:1px solid var(--line)}
-  .row,.colhead{grid-template-columns:184px 176px minmax(140px,1.3fr) 150px 160px 96px minmax(90px,.8fr) 16px;gap:0 14px;align-items:center}
-  .row{grid-template-areas:"st awb what time place to drv go";padding:12px 8px}
-  .row .c-go{display:block;grid-area:go;color:var(--ink-3);transition:transform var(--fast) var(--ease),color var(--fast) var(--ease)}
-  .row:hover .c-go{transform:translateX(2px);color:var(--ink)}
+  .row,.colhead{grid-template-columns:190px 142px minmax(126px,1.2fr) 146px 128px 84px minmax(114px,.9fr) 100px;gap:0 12px;align-items:center}
+  .row{grid-template-areas:"st awb what time place to drv act";padding:12px 8px}
   .chip{align-self:center}
-  .list.farm .row,.list.farm .colhead{grid-template-columns:184px 150px minmax(150px,1.3fr) 150px 130px 150px minmax(90px,.8fr) 16px}
+  .list.farm .row,.list.farm .colhead{grid-template-columns:184px 124px minmax(136px,1.2fr) 146px 120px 106px minmax(114px,.9fr) 100px}
   .cell .sub.lbl{display:none}
 }
 /* place sub-headers inside Due / Coming up */
@@ -210,6 +212,59 @@ details.grp>summary:hover h2{text-decoration:underline;text-underline-offset:3px
 /* ready-time badge, email age */
 .badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;margin-left:6px;border-radius:5px;background:var(--warn-soft);color:var(--warn);font:600 12px/1 var(--f-mono);white-space:nowrap;vertical-align:middle}
 .cell .sub.age{font-family:var(--f-mono);font-size:12px}
+/* late rows, quick buttons */
+.row .c-st{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.why{font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+.row .why{max-width:176px;text-align:right}
+@container list (min-width:640px){.row .c-st{align-items:flex-start}.row .why{text-align:left}}
+.why.late{color:var(--bad);font-weight:600}
+.row.late,.arow.late{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
+.row.late:hover,.arow.late:hover{background:color-mix(in srgb,var(--bad-soft) 92%,var(--bad))}
+.row.late .sub,.row.late .po,.row.late .none,.arow.late .sub{color:var(--ink-2)}
+.row.late .cell .sub.warn{color:var(--bad)}
+.qb{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);color:var(--ink);font:500 13.5px/1.2 var(--f-body);text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color var(--fast) var(--ease),border-color var(--fast) var(--ease),transform var(--fast) var(--ease)}
+.qb:hover{background:var(--surface-2);border-color:var(--ink-3)}
+.qb:active{transform:scale(.97)}
+.qb.main{background:var(--ink);border-color:var(--ink);color:var(--canvas)}
+.qb.main:hover{background:var(--ink-2)}
+.qb .i{width:15px;height:15px}
+.drvb{appearance:none;align-self:flex-start;max-width:100%;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+.drvb:hover{text-decoration-color:currentColor}
+.c-drv .qb{align-self:flex-start}
+.c-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.c-act:empty{display:none}
+.mob{display:none}
+/* needs action list */
+.arow{display:grid;grid-template-columns:200px 160px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px;border-bottom:1px solid var(--line);cursor:pointer;transition:background-color var(--fast) var(--ease)}
+.arow:hover{background:var(--surface-2)}
+.arow .why{font-size:13.5px}
+.arow .a-po{display:flex;align-items:flex-start;gap:8px}
+.arow .a-po>.i{margin-top:3px;color:var(--ink-3)}
+.arow .a-what{font-size:14px}
+.arow .a-what b{font-weight:600;font-size:15px}
+.arow .sub{display:block;font-size:12.5px;color:var(--ink-3);overflow-wrap:anywhere}
+.arow .a-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.grp[data-g=late] .grp-h h2{color:var(--bad)}
+body[data-screen=act] #seg,body[data-screen=act] #add{display:none}
+body[data-screen=act] .big{color:var(--bad)}
+body[data-screen=act] .big.calm{color:var(--ink)}
+body[data-screen=act] .big.zero{color:var(--ok)}
+@media (max-width:1000px){.arow{grid-template-columns:170px minmax(0,1fr)}.arow .why,.arow .a-btns{grid-column:1/-1}.arow .a-btns{justify-content:flex-start}}
+/* assign / arrived pop-up */
+dialog.qk .gate-card{display:grid;gap:12px;width:min(540px,calc(100vw - 32px))}
+dialog.qk p{margin:-8px 0 0}
+dialog.qk input,dialog.qk select{height:44px;padding:0 12px;font-size:16px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--canvas);width:100%}
+dialog.qk .btn{height:44px}
+.btn:disabled{opacity:.45;cursor:default}
+.qk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:max-content;gap:6px;max-height:min(44vh,330px);overflow:auto;padding:2px}
+.qk-list h3{grid-column:1/-1;margin:6px 0 0;font:500 11.5px/1.2 var(--f-mono);text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+.pick{appearance:none;display:flex;flex-direction:column;justify-content:center;min-height:46px;padding:5px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--canvas);color:var(--ink);font:500 14px/1.25 var(--f-body);text-align:left;cursor:pointer}
+.pick small{font:400 12px/1.3 var(--f-mono);color:var(--ink-3)}
+.pick:hover{border-color:var(--ink-3)}
+.pick[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--canvas)}
+.pick[aria-pressed=true] small{color:inherit;opacity:.8}
+.places4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.places4 .pick{align-items:center;padding:5px 4px}
 /* counts on the board switch */
 .modes .cnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--surface-2);color:var(--ink-3);font:600 12px/20px var(--f-mono);text-align:center;font-variant-numeric:tabular-nums}
 .modes .cnt:empty{display:none}
@@ -269,6 +324,8 @@ dialog.drawer.in::backdrop{opacity:1}
 .term a{color:var(--ink-2)}
 .term a:hover{color:var(--accent)}
 .term .mono{color:var(--ink)}
+.term .map{display:inline-flex;align-items:center;gap:5px}
+.term .map .i{width:14px;height:14px}
 .trail{list-style:none;margin:0;padding:0}
 .trail li{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .trail li:first-child{border-top:0;padding-top:0}
@@ -279,18 +336,43 @@ dialog.drawer.in::backdrop{opacity:1}
 .dw-f .hint{flex:1 1 180px;font-size:12.5px;color:var(--ink-3)}
 
 /* ---------- toast & motion ---------- */
-#toast{position:fixed;left:50%;bottom:20px;z-index:20;padding:10px 16px;border-radius:var(--r);background:var(--ink);color:var(--canvas);font-size:14px;opacity:0;transform:translate(-50%,8px);pointer-events:none;transition:opacity var(--fast) var(--ease),transform var(--fast) var(--ease)}
-#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:20px;z-index:20;padding:10px 16px;border-radius:var(--r);background:var(--ink);color:var(--canvas);font-size:14px;opacity:0;transform:translate(-50%,8px);pointer-events:none;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);transition:opacity var(--fast) var(--ease),transform var(--fast) var(--ease)}
+#toast button{appearance:none;border:0;background:none;color:inherit;font:600 14px/1 var(--f-body);text-decoration:underline;text-underline-offset:3px;padding:10px 6px;cursor:pointer}
+#toast.on{pointer-events:auto;opacity:1;transform:translate(-50%,0)}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .enter{animation:rise var(--slow) var(--ease) both;animation-delay:calc(var(--i,0) * 28ms)}
 .fade{animation:rise 300ms var(--ease) both}
 
 @media (max-width:720px){
-  .hero{grid-template-columns:1fr;padding:28px 0 24px}
-  .hero-main{flex-direction:column;align-items:flex-start;gap:14px}
-  .kpis{display:grid;grid-template-columns:1fr 1fr;row-gap:14px}
-  .kpi{padding:6px 14px}
-  .kpis li:nth-child(odd) .kpi{border-left:0;padding-left:0}
+  .page{padding:0 12px 64px}
+  .top{padding:12px 0 10px}
+  .hero{grid-template-columns:1fr;gap:12px;padding:14px 0 12px}
+  .hero-main{align-items:center;gap:14px}
+  .big{font-size:52px}
+  .eyebrow{display:none}
+  .hero-copy{padding:0}
+  .hero-label{font-size:18px}
+  .hero-sub{margin-top:2px;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr)}
+  .kpi{padding:4px 8px;align-content:start}
+  .kpi b{font-size:20px}
+  .kpi span{white-space:normal;font-size:12px;line-height:1.25}
+  .toolbar{padding:8px 0}
+  .grp{margin-top:20px}
+  .seg button,.search input{height:44px}
+  .chip{height:40px;font-size:14px}
+  .qb{min-height:46px;padding:0 14px;font-size:15px}
+  .mob{display:inline-flex}
+  .c-act .qb,.arow .a-btns .qb{flex:1 1 auto}
+  .row .c-act .why{flex:1 0 100%;max-width:none;text-align:left}
+  .arow{grid-template-columns:1fr;padding:14px 12px;gap:6px}
+  .arow .why{font-size:14.5px}
+  .arow .a-btns{margin-top:6px}
+  .awb{font-size:18px}
+  .drvb{min-height:40px}
+  .top button.lnk,#theme-b,#people-b,#signout{padding:9px 2px;margin:-6px 0}
+  #list a:not(.qb),#places a{display:inline-flex;align-items:center;min-height:40px}
+  .term a{min-height:40px;display:inline-flex;align-items:center}
   .toolbar .btn.primary{margin-left:auto;width:40px;padding:0}
   .toolbar .btn.primary #add-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .search{max-width:none;order:3;flex-basis:100%}
@@ -311,6 +393,9 @@ dialog.drawer.in::backdrop{opacity:1}
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.8a12 12 0 0 0 5.7 5.7L16 13l5 2v4a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.3 7-11.5a7 7 0 0 0-14 0C5 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
 </svg>
 
@@ -318,8 +403,9 @@ dialog.drawer.in::backdrop{opacity:1}
   <header class="top">
     <div class="brand"><svg class="i" id="brand-i"><use href="#i-plane"/></svg><h1 id="brand-t">Pick Ups</h1></div>
     <nav class="seg modes" id="modes" aria-label="Board">
-      <button data-m="air" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-plane"/></svg>Airport<span class="cnt" id="cnt-air"></span></button>
-      <button data-m="farm" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg>NRV pick ups<span class="cnt" id="cnt-farm"></span></button>
+      <button data-m="act" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="lg">Needs action</span><span class="sm">Action</span><span class="cnt" id="cnt-act"></span></button>
+      <button data-m="air" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-plane"/></svg>Airport<span class="cnt" id="cnt-air"></span></button>
+      <button data-m="farm" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg><span>NRV<span class="lg"> pick ups</span></span><span class="cnt" id="cnt-farm"></span></button>
       <button data-m="smp" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Samples<span class="cnt" id="cnt-smp"></span></button>
     </nav>
     <div class="topr">
@@ -357,7 +443,7 @@ dialog.drawer.in::backdrop{opacity:1}
     <div class="places" id="places"></div>
   </details>
 
-  <p class="foot" id="foot">Rows fill in from the Outlook Airport folder every 2 hours. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.</p>
+  <p class="foot" id="foot">Rows fill in from the Outlook Airport folder every 30 minutes. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.</p>
 </div>
 
 <dialog class="drawer" id="dw" aria-labelledby="dw-awb"><div class="dw" id="dw-in"></div></dialog>
@@ -365,7 +451,9 @@ dialog.drawer.in::backdrop{opacity:1}
 <datalist id="dl-fp"><option>Fresh Taste Produce</option><option>Monco Produce</option><option>Smith Gardens Produce</option><option>Furmanek Acres</option><option>TSI Tropicals</option><option>TK Produce</option><option>Metro</option></datalist>
 <datalist id="dl-dl"><option>BURNAC</option><option>Zenway</option><option>PRO-PAK</option><option>KF</option><option>TBC</option></datalist>
 <datalist id="dl-kd"><option>Sample</option><option>Sprinter</option><option>Marketing</option></datalist>
+<datalist id="dl-drv"></datalist><datalist id="dl-trk"></datalist>
 <datalist id="dl-tg"><option>ZW DISPATCH 1</option><option>KF SHIPPING OFFICE</option><option>FROM KELFIELD</option><option>SPARE</option></datalist>
+<dialog class="qk" id="qk" aria-labelledby="qk-t"><form class="gate-card" id="qk-f" method="dialog"></form></dialog>
 <div id="toast" role="status"></div>
 
 <div class="gate" id="gate">
@@ -404,6 +492,14 @@ dialog.drawer.in::backdrop{opacity:1}
       <label>New email-sync password (8+ characters)<input id="a-sync-new" type="password" autocomplete="new-password" minlength="8" required></label>
       <div class="row2"><button class="btn primary" type="submit" id="a-sync-go">Set email-sync password</button></div>
     </form>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <form id="a-list">
+      <p style="margin:0 0 8px">Lists used by the Assign and Map buttons. One per line.</p>
+      <label>Drivers: name, class, usual truck<textarea id="a-drv" rows="6" spellcheck="false" placeholder="Jane Doe, AZ, 205"></textarea></label>
+      <label>Trucks: number, type<textarea id="a-trk" rows="4" spellcheck="false" placeholder="205, Tractor"></textarea></label>
+      <label>Addresses for the Map button: place = address<textarea id="a-adr" rows="3" spellcheck="false" placeholder="Fresh Taste Produce = 123 Example Rd, Toronto"></textarea></label>
+      <div class="row2"><button class="btn primary" type="submit" id="a-list-go">Save lists</button></div>
+    </form>
     <div class="gate-msg" id="a-msg" role="status" style="margin-top:12px"></div>
     <div class="row2" style="margin-top:8px"><span></span><button class="btn" type="button" id="a-close">Close</button></div>
   </div>
@@ -411,15 +507,16 @@ dialog.drawer.in::backdrop{opacity:1}
 
 <script>
 {
-const AIR_STATUSES = ['Ready - not picked up','Driver dispatched','Driver at airport','Arrived - not ready','Not ready yet','Off list - check','Picked up'];
-const AIR_LABEL = {'Ready - not picked up':'Ready – not picked up','Driver dispatched':'Driver dispatched','Driver at airport':'Driver at airport','Arrived - not ready':'Landed – not ready','Not ready yet':'Not ready yet','Off list - check':'Off list – check','Picked up':'Picked up'};
-const AIR_TONE = {'Ready - not picked up':'accent','Driver dispatched':'info','Driver at airport':'info','Arrived - not ready':'neutral','Not ready yet':'neutral','Off list - check':'warn','Picked up':'ok'};
+const AIR_STATUSES = ['Ready - not picked up','Driver dispatched','Driver at airport','Arrived - not ready','Not ready yet','Off list - check','Picked up','Cancelled'];
+const AIR_LABEL = {'Ready - not picked up':'Ready – not picked up','Driver dispatched':'Driver dispatched','Driver at airport':'Driver at airport','Arrived - not ready':'Landed – not ready','Not ready yet':'Not ready yet','Off list - check':'Off list – check','Picked up':'Picked up','Cancelled':'Cancelled'};
+const AIR_TONE = {'Ready - not picked up':'accent','Driver dispatched':'info','Driver at airport':'info','Arrived - not ready':'neutral','Not ready yet':'neutral','Off list - check':'warn','Picked up':'ok','Cancelled':'neutral'};
 const AIR_GROUPS = [
   {g:'ready', title:'Ready at the airport', note:'Released by the terminal, and no pickup confirmed in email yet.', st:['Ready - not picked up']},
   {g:'out', title:'Driver on it', note:'Dispatched, or at the terminal now.', st:['Driver dispatched','Driver at airport']},
   {g:'check', title:'Check', note:'Dropped off today’s AIR FREIGHT list while it still showed ready.', st:['Off list - check']},
   {g:'coming', title:'Coming in', note:'In the air or landed, not released yet.', st:['Not ready yet','Arrived - not ready']},
-  {g:'done', title:'Picked up', note:'', st:['Picked up'], fold:true}
+  {g:'done', title:'Picked up', note:'', st:['Picked up'], fold:true},
+  {g:'canc', title:'Cancelled', note:'', st:['Cancelled'], fold:true}
 ];
 const PLACES = [
   {name:'Air Canada Cargo', keys:['air canada','ac cargo'], phone:'1 (800) 387-4865', email:'cargo.customerservice@aircanada.ca', h:['24 hrs','24 hrs','24 hrs']},
@@ -435,25 +532,26 @@ const PLACES = [
 const AIR_FIELDS = [
   ['Shipment', [['po','PO',1],['awb','AWB',1],['vendor','Vendor'],['product','Product']]],
   ['At the airport', [['tentativeReady','Tentative ready',1],['pickupLocation','Pickup location',0,'dl-pl'],['closeTime','Close time',1],['releaseDate','Release date',1],['releaseTime','Release time',1]]],
-  ['Delivery', [['deliveryLocation','Delivery location',0,'dl-dl'],['driverName','Driver name'],['driverArrival','Driver arrival at airport',1],['tempGun','Temp gun',0,'dl-tg']]]
+  ['Delivery', [['deliveryLocation','Delivery location',0,'dl-dl'],['driverName','Driver name',0,'dl-drv'],['truck','Truck',1,'dl-trk'],['driverArrival','Driver arrival at airport',1],['tempGun','Temp gun',0,'dl-tg']]]
 ];
 
 /* ---------- farm & warehouse pickups ---------- */
-const FARM_STATUSES = ['Scheduled','Driver assigned','Picked up - on the way','At warehouse','Check','Past - no update'];
-const FARM_LABEL = {'Scheduled':'Scheduled','Driver assigned':'Driver assigned','Picked up - on the way':'On the way','At warehouse':'At warehouse','Check':'Check','Past - no update':'Past – no update'};
-const FARM_TONE = {'Scheduled':'neutral','Driver assigned':'info','Picked up - on the way':'info','At warehouse':'ok','Check':'warn','Past - no update':'neutral'};
+const FARM_STATUSES = ['Scheduled','Driver assigned','Picked up - on the way','At warehouse','Check','Past - no update','Cancelled'];
+const FARM_LABEL = {'Scheduled':'Scheduled','Driver assigned':'Driver assigned','Picked up - on the way':'On the way','At warehouse':'At warehouse','Check':'Check','Past - no update':'Past – no update','Cancelled':'Cancelled'};
+const FARM_TONE = {'Scheduled':'neutral','Driver assigned':'info','Picked up - on the way':'info','At warehouse':'ok','Check':'warn','Past - no update':'neutral','Cancelled':'neutral'};
 const FARM_GROUPS = [
   {g:'ready', title:'Due – no driver yet', note:'Pickup day is today or earlier, and no driver has been named in email.', when: d => (d.status || 'Scheduled') === 'Scheduled' && dueNow(d)},
   {g:'out', title:'Driver on it', note:'Driver assigned, or loaded and on the way.', st:['Driver assigned','Picked up - on the way']},
   {g:'check', title:'Check', note:'Email says the product isn’t ready or available, or the date changed.', st:['Check']},
   {g:'coming', title:'Coming up', note:'Booked for a later day.', when: d => (d.status || 'Scheduled') === 'Scheduled' && !dueNow(d)},
   {g:'past', title:'Past – no update in email', note:'The pickup day has gone by and nobody replied with a status. Set it by hand once you know.', st:['Past - no update'], fold:true},
-  {g:'done', title:'At the warehouse', note:'', st:['At warehouse'], fold:true}
+  {g:'done', title:'At the warehouse', note:'', st:['At warehouse'], fold:true},
+  {g:'canc', title:'Cancelled', note:'', st:['Cancelled'], fold:true}
 ];
 const FARM_FIELDS = [
   ['Pickup', [['po','PO',1],['pl','Load # (JB-PL)',1],['place','Pickup from',0,'dl-fp'],['product','Product']]],
   ['When', [['pickupDate','Pickup date (YYYY-MM-DD)',1],['readyNote','Ready time / appointment'],['temp','Temp',1],['container','Container',1]]],
-  ['Delivery', [['driverName','Driver name'],['deliveredTo','Delivered to',0,'dl-dl'],['door','Door',1],['trailer','Trailer',1]]]
+  ['Delivery', [['driverName','Driver name',0,'dl-drv'],['truck','Truck',1,'dl-trk'],['deliveredTo','Delivered to',0,'dl-dl'],['door','Door',1],['trailer','Trailer',1]]]
 ];
 const ymd = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
 const todayStr = () => ymd(new Date());
@@ -467,9 +565,9 @@ function dayWord(d){
 }
 
 /* ---------- samples, marketing & sprinter deliveries ---------- */
-const SMP_STATUSES = ['Requested','Acknowledged','Released','Out for delivery','Delivered','Check','Past - no update'];
-const SMP_LABEL = {'Requested':'Requested','Acknowledged':'Dispatch on it','Released':'Released','Out for delivery':'Out for delivery','Delivered':'Delivered','Check':'Check','Past - no update':'Past – no update'};
-const SMP_TONE = {'Requested':'neutral','Acknowledged':'info','Released':'info','Out for delivery':'info','Delivered':'ok','Check':'warn','Past - no update':'neutral'};
+const SMP_STATUSES = ['Requested','Acknowledged','Released','Out for delivery','Delivered','Check','Past - no update','Cancelled'];
+const SMP_LABEL = {'Requested':'Requested','Acknowledged':'Dispatch on it','Released':'Released','Out for delivery':'Out for delivery','Delivered':'Delivered','Check':'Check','Past - no update':'Past – no update','Cancelled':'Cancelled'};
+const SMP_TONE = {'Requested':'neutral','Acknowledged':'info','Released':'info','Out for delivery':'info','Delivered':'ok','Check':'warn','Past - no update':'neutral','Cancelled':'neutral'};
 const smpDue = d => !d.dueDate || d.dueDate <= todayStr();
 const SMP_GROUPS = [
   {g:'ready', title:'Waiting on dispatch', note:'Asked for today or earlier, and nobody from dispatch has replied in email yet.', when: d => (d.status || 'Requested') === 'Requested' && smpDue(d)},
@@ -477,12 +575,13 @@ const SMP_GROUPS = [
   {g:'check', title:'Check', note:'Email says it never arrived, or it was cancelled.', st:['Check']},
   {g:'coming', title:'Coming up', note:'Asked for a later day.', when: d => (d.status || 'Requested') === 'Requested' && !smpDue(d)},
   {g:'past', title:'Past – no update in email', note:'The day has gone by and nobody confirmed delivery. Set it by hand once you know.', st:['Past - no update'], fold:true},
-  {g:'done', title:'Delivered', note:'', st:['Delivered'], fold:true}
+  {g:'done', title:'Delivered', note:'', st:['Delivered'], fold:true},
+  {g:'canc', title:'Cancelled', note:'', st:['Cancelled'], fold:true}
 ];
 const SMP_FIELDS = [
   ['Request', [['deliverTo','Deliver to'],['items','Items'],['kind','Type',0,'dl-kd'],['so','SO / TO',1]]],
   ['When', [['dueDate','Day (YYYY-MM-DD)',1],['dueNote','Time / note'],['requestedBy','Asked by'],['title','Email subject']]],
-  ['Delivery', [['driverName','Driver name'],['deliveredAt','Delivered at',1]]]
+  ['Delivery', [['driverName','Driver name',0,'dl-drv'],['truck','Truck',1,'dl-trk'],['deliveredAt','Delivered at',1]]]
 ];
 const SETS = {
   air: [AIR_STATUSES, AIR_LABEL, AIR_TONE, AIR_GROUPS, AIR_FIELDS],
@@ -491,17 +590,20 @@ const SETS = {
 };
 const smpName = d => d.deliverTo || d.title || 'Delivery request';
 
-let mode = 'air';
+let mode = 'air';      // which board's rules and rows are in use
+let screen = 'act';    // what is on screen: 'act' (needs action) or a board
 let STATUSES = AIR_STATUSES, LABEL = AIR_LABEL, TONE = AIR_TONE, GROUPS = AIR_GROUPS, FIELD_GROUPS = AIR_FIELDS;
 const COPY = {
+  act: {title:'Needs action', icon:'bell', q:'PO, AWB, place, driver…', list:'', add:'',
+    foot:'Everything on the three boards that needs someone to act, most urgent first. A row turns red when a release or request has waited 2 hours, a terminal closes within 2 hours, an appointment is within 2 hours, or the day has passed. Email news still moves a load forward after you use a button here.'},
   air: {title:'Airport pickups', icon:'plane', coll:'shipments', meta:'meta/sync', add:'Add shipment', q:'PO, AWB, vendor, driver…', list:'Today\'s list', unit:'shipment',
-    foot:'Rows fill in from the Outlook Airport folder every 2 hours. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.',
+    foot:'Rows fill in from the Outlook Airport folder every 30 minutes. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.',
     cols:['Status','PO · AWB','Vendor · product','Ready / released','Pickup','Deliver to','Driver']},
   farm: {title:'NRV pick ups', icon:'truck', coll:'pickups', meta:'meta/pickupSync', add:'Add pick up', q:'PO, load, place, driver…', list:'Today & tomorrow', unit:'pickup',
-    foot:'Rows fill in every 2 hours from Outlook emails with “Pick up” or “PU @” in the subject (Inbox, the Pick up folder and Sent Items). Dispatch replies like “dropped off in door 7 at Zenway” or “picked up by Moe” move a PO along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
+    foot:'Rows fill in every 30 minutes from Outlook emails with “Pick up” or “PU @” in the subject (Inbox, the Pick up folder and Sent Items). Dispatch replies like “dropped off in door 7 at Zenway” or “picked up by Moe” move a PO along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
     cols:['Status','PO · load','Pickup from · product','Pickup day','Temp · container','At warehouse','Driver']},
   smp: {title:'Samples', icon:'box', coll:'deliveries', meta:'meta/deliverySync', add:'Add delivery', q:'Place, SO, item, person…', list:'Today & tomorrow', unit:'delivery',
-    foot:'Rows fill in from Outlook emails with “Sample”, “Samples” or “Sprinter” in the subject (Inbox and its folders), checked every 2 hours. Replies like “will do”, “released” or “has been delivered” move a request along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
+    foot:'Rows fill in from Outlook emails with “Sample”, “Samples” or “Sprinter” in the subject (Inbox and its folders), checked every 30 minutes. Replies like “will do”, “released” or “has been delivered” move a request along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
     cols:['Status','Deliver to · type','Items · email','Day','Asked by','Delivered','Driver']}
 };
 const C = () => COPY[mode];
@@ -527,7 +629,11 @@ const defStatus = () => mode === 'smp' ? 'Requested' : mode === 'farm' ? 'Schedu
 let drawer = null; // {mode:'edit'|'new', id}
 const pending = new Map();
 
-function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400); }
+function toast(m, undo){
+  const t = $('toast'); t.textContent = m; clearTimeout(toast.h);
+  if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { t.classList.remove('on'); undo(); }; t.append(b); }
+  t.classList.add('on'); toast.h = setTimeout(() => t.classList.remove('on'), undo ? 8000 : 2400);
+}
 function fmtWhen(iso){ if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return String(iso); return d.toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); }
 function dur(ms){ const m = Math.max(0, Math.round(ms / 60000)); if (m < 60) return m + ' min'; const h = Math.floor(m / 60); if (h < 48) return h + ' h' + (h < 6 && m % 60 ? ' ' + (m % 60) + ' min' : ''); return Math.floor(h / 24) + ' days'; }
 function clock(s){ const m = /(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m/i.exec(s || ''); if (!m) return null; let h = +m[1] % 12; if (m[3].toLowerCase() === 'p') h += 12; return [h, +(m[2] || 0)]; }
@@ -541,9 +647,20 @@ function released(d){
 }
 function findPlace(s){ s = (s || '').toLowerCase().trim(); if (!s) return null; return PLACES.find(p => p.keys.some(k => s.startsWith(k))) || null; }
 const dayIdx = () => { const d = new Date().getDay(); return d === 0 ? 2 : d === 6 ? 1 : 0; };
+function closeText(d){
+  const p = findPlace(d.pickupLocation), i = dayIdx();
+  return p && (i > 0 || blank(d.closeTime)) ? p.h[i].split('–').pop().trim() : (d.closeTime || '');
+}
+function closeLeft(d){ // ms until the terminal closes today; null when open 24 h or unknown
+  const c = closeText(d); if (/24/.test(c)) return null;
+  if (/closed/i.test(c)) return 0;
+  const t = clock(c); if (!t) return null;
+  const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate(), t[0], t[1]) - n;
+}
 function closing(d){
-  const c = d.closeTime || '';
+  const c = closeText(d);
   if (/24/.test(c)) return {t:'Open 24 h'};
+  if (/closed/i.test(c)) return {t:'Closed today', warn:true};
   const t = clock(c); if (!t) return c ? {t:'Closes ' + c} : null;
   const now = new Date(), at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), t[0], t[1]);
   const left = at - now;
@@ -551,7 +668,7 @@ function closing(d){
   if (left < 2 * 3600e3) return {t:'Closes in ' + dur(left), warn:true};
   return {t:'Closes ' + c};
 }
-const isOpen = d => mode === 'smp' ? !['Delivered','Past - no update'].includes(d.status) : mode === 'farm' ? !['At warehouse','Past - no update'].includes(d.status) : d.status !== 'Picked up';
+const isOpen = d => mode === 'smp' ? !['Delivered','Past - no update','Cancelled'].includes(d.status) : mode === 'farm' ? !['At warehouse','Past - no update','Cancelled'].includes(d.status) : !['Picked up','Cancelled'].includes(d.status);
 const hasManual = d => d.manual && Object.values(d.manual).some(Boolean);
 
 /* ---------- filtering ---------- */
@@ -604,7 +721,7 @@ function ageSub(d, warnAfterH){
   if (!d.lastEmailAt) return '';
   const ms = Date.now() - new Date(d.lastEmailAt); if (isNaN(ms)) return '';
   const tip = 'Last email ' + fmtWhen(d.lastEmailAt) + (d.lastEmailFrom ? ' from ' + d.lastEmailFrom : '');
-  return `<span class="sub age${warnAfterH && ms > warnAfterH * 3600e3 ? ' warn' : ''}" title="${esc(tip)}">email ${dur(ms)} ago</span>`;
+  return `<span class="sub age${warnAfterH && ms > warnAfterH * 3600e3 ? ' warn' : ''}" title="${esc(tip)}">email ${ms < 86400e3 ? dur(ms).replace(/ h .*/, " h") : dur(ms)} ago</span>`;
 }
 const prod = s => String(s || '').replace(/(\d)\s*(kg|lbs?|oz|g)\b/gi, (m, n, u) => n + ' ' + u.toLowerCase());
 function farmRowHtml(d, i){
@@ -619,17 +736,17 @@ function farmRowHtml(d, i){
   const tc = (d.temp || d.container) ? `<span class="mono">${esc(d.temp || d.container)}</span>${d.temp && d.container ? `<span class="sub">${esc(d.container)}</span>` : `<span class="sub lbl">${d.temp ? 'temp' : 'container'}</span>`}` : `<span class="none">—</span>`;
   const wh = done || d.door ? `<span>${esc([d.deliveredTo || 'Zenway', d.door ? 'door ' + d.door : ''].filter(Boolean).join(' · '))}</span><span class="sub">${d.trailer ? 'trailer ' + esc(d.trailer) : (d.pickedUpAt ? esc(d.pickedUpAt) : 'dropped off')}</span>`
     : d.deliveredTo ? `<span>${esc(d.deliveredTo)}</span><span class="sub">on the way</span>` : `<span class="none">—</span>`;
-  const drv = blank(d.driverName) ? `<span class="none">No driver</span>` : `<span>${esc(d.driverName)}</span>`;
+  const drv = drvCell(d);
   const tag = d.source === 'manual' ? '<span class="off">added by hand</span>' : '';
-  return `<div class="row${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
-    <div class="c-st">${statusChip(d, 'Status for PO ' + (d.po || ''))}</div>
+  return `<div class="row${lateCls(d)}${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
+    <div class="c-st">${statusChip(d, 'Status for PO ' + (d.po || ''))}${whyHtml(d)}</div>
     <div class="cell c-awb"><button class="awb" data-open aria-label="Open PO ${esc(d.po || '')}">${poHtml(d)}</button><span class="po"><span class="k">Load</span>${esc(d.pl ? d.pl.replace(/^JB-/, '') : '—')}${tag}</span></div>
     <div class="cell c-what"><b>${esc(d.place || '—')}</b><span>${esc(prod(d.product))}</span></div>
     <div class="cell c-time">${when}</div>
     <div class="cell c-place">${tc}</div>
     <div class="cell c-to">${wh}</div>
     <div class="cell c-drv">${drv}${live ? ageSub(d, st !== 'Scheduled' ? 12 : 0) : (blank(d.driverName) ? '' : '<span class="sub lbl">driver</span>')}</div>
-    ${icon('chev', 'c-go')}
+    <div class="c-act">${actCell(d)}</div>
   </div>`;
 }
 function smpRowHtml(d, i){
@@ -642,57 +759,288 @@ function smpRowHtml(d, i){
     : `<span class="none">No day</span>${d.dueNote ? `<span class="sub">${rb || esc(d.dueNote)}</span>` : ''}`;
   const so = String(d.so || '').split(/\s*·\s*/).filter(Boolean);
   const soTxt = so.length ? so[0].replace(/^JB-/, '') + (so.length > 1 ? ' +' + (so.length - 1) : '') : '';
-  const live = !['Delivered','Past - no update'].includes(st);
+  const live = !['Delivered','Past - no update','Cancelled'].includes(st);
   const asked = d.requestedAt ? `<span class="sub">asked ${esc(fmtWhen(d.requestedAt))}</span>` : '';
   const dl = done ? `<span class="mono">${esc(d.deliveredAt || '—')}</span><span class="sub lbl">delivered</span>` : `<span class="none">—</span>`;
-  const drv = blank(d.driverName) ? `<span class="none">No driver</span>` : `<span>${esc(d.driverName)}</span>`;
+  const drv = drvCell(d);
   const tag = d.source === 'manual' ? '<span class="off">added by hand</span>' : '';
-  return `<div class="row${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
-    <div class="c-st">${statusChip(d, 'Status for ' + smpName(d))}</div>
+  return `<div class="row${lateCls(d)}${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
+    <div class="c-st">${statusChip(d, 'Status for ' + smpName(d))}${whyHtml(d)}</div>
     <div class="cell c-awb"><button class="awb txt" data-open aria-label="Open ${esc(smpName(d))}"><span>${esc(smpName(d))}</span></button><span class="po"><span class="k">${esc(d.kind || 'Request')}</span>${esc(soTxt)}${tag}</span></div>
     <div class="cell c-what">${d.items ? `<b>${esc(prod(d.items))}</b>` : `<span class="none">Items not in email</span>`}${d.deliverTo && d.title ? `<span title="${esc(d.title)}">${esc(d.title)}</span>` : ''}</div>
     <div class="cell c-time">${when}</div>
     <div class="cell c-place"><span${blank(d.requestedBy) ? ' class="none"' : ''}>${esc(d.requestedBy || '—')}</span>${asked}</div>
     <div class="cell c-to">${dl}</div>
     <div class="cell c-drv">${drv}${live ? ageSub(d, st === 'Requested' && smpDue(d) ? 2 : 0) : (blank(d.driverName) ? '' : '<span class="sub lbl">driver</span>')}</div>
-    ${icon('chev', 'c-go')}
+    <div class="c-act">${actCell(d)}</div>
   </div>`;
 }
 function rowHtml(d, i){
   if (mode === 'smp') return smpRowHtml(d, i);
   if (mode === 'farm') return farmRowHtml(d, i);
-  const done = d.status === 'Picked up';
+  const done = d.status === 'Picked up', over = done || d.status === 'Cancelled';
   const rel = released(d);
   let time;
   if (done) time = `<span class="mono">${esc(d.pickedUpAt || '—')}</span><span class="sub">picked up${d.pickedUpBy ? ' · ' + esc(d.pickedUpBy) : ''}</span>`;
   else if (rel) time = `<span class="mono">${esc(d.releaseDate)} ${esc(d.releaseTime)}</span><span class="sub">released ${dur(Date.now() - rel)} ago</span>`;
   else time = blank(d.tentativeReady) ? `<span class="none">—</span><span class="sub">tentative ready</span>` : `<span class="mono">${esc(d.tentativeReady)}</span><span class="sub">tentative ready</span>`;
-  const cl = !done ? closing(d) : null;
+  const cl = !over ? closing(d) : null;
   const place = `<span${blank(d.pickupLocation) ? ' class="none"' : ''}>${esc(d.pickupLocation || 'No terminal')}</span>` + (cl ? `<span class="sub${cl.warn && d.status === 'Ready - not picked up' ? ' warn' : ''}">${esc(cl.t)}</span>` : '');
   const dest = done ? (d.deliveredTo || d.deliveryLocation) : d.deliveryLocation;
   const to = `<span${blank(dest) ? ' class="none"' : ''}>${esc(dest || '—')}</span><span class="sub lbl">${done ? 'delivered to' : 'deliver to'}</span>`;
-  const drv = blank(d.driverName) ? `<span class="none">No driver</span>` : `<span>${esc(d.driverName)}</span>`;
+  const drv = drvCell(d);
   const tag = d.source === 'manual' ? '<span class="off">added by hand</span>' : (!d.onLatestList && isOpen(d) && d.status !== 'Off list - check' ? '<span class="off" title="Not on the latest AIR FREIGHT list">off list</span>' : '');
-  return `<div class="row${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
-    <div class="c-st">${statusChip(d, 'Status for PO ' + (d.po || d.awb || ''))}</div>
+  return `<div class="row${lateCls(d)}${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
+    <div class="c-st">${statusChip(d, 'Status for PO ' + (d.po || d.awb || ''))}${whyHtml(d)}</div>
     <div class="cell c-awb"><button class="awb" data-open aria-label="Open PO ${esc(d.po || d.awb || '')}">${poHtml(d)}</button><span class="po"><span class="k">AWB</span>${esc(d.awb || '—')}${tag}</span></div>
     <div class="cell c-what"><b>${esc(d.vendor || '—')}</b><span>${esc(d.product || '')}</span></div>
     <div class="cell c-time">${time}</div>
     <div class="cell c-place">${place}</div>
     <div class="cell c-to">${to}</div>
-    <div class="cell c-drv">${drv}${!done ? ageSub(d, ['Ready - not picked up','Driver dispatched','Driver at airport'].includes(d.status) ? 3 : 0) : (blank(d.driverName) ? '' : '<span class="sub lbl">driver</span>')}</div>
-    ${icon('chev', 'c-go')}
+    <div class="cell c-drv">${drv}${!over ? ageSub(d, ['Ready - not picked up','Driver dispatched','Driver at airport'].includes(d.status) ? 3 : 0) : (blank(d.driverName) ? '' : '<span class="sub lbl">driver</span>')}</div>
+    <div class="c-act">${actCell(d)}</div>
   </div>`;
 }
 
+/* ---------- what needs action, and how late it is ---------- */
+const LATE = 2 * 3600e3;   // 2 hours: waiting since release or request, or time left before closing or an appointment
+const atTime = (day, t) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), t[0], t[1]);
+const stOf = (m, d) => d.status || (m === 'smp' ? 'Requested' : m === 'farm' ? 'Scheduled' : 'Not ready yet');
+// null = nothing to do. k: late | need | check | old; t: why; s: sort (soonest deadline first, then longest wait)
+function urgent(m, d){
+  const now = Date.now(), st = stOf(m, d);
+  const late = (t, s) => ({k:'late', t, s}), need = (t, s = 0) => ({k:'need', t, s}), old = t => ({k:'old', t, s: 0});
+  const byHand = d.manual && d.manual.status === 'quick';
+  if (m === 'air') {
+    if (st === 'Off list - check') return old('Was it picked up?');
+    const left = closeLeft(d), soon = left != null && left > 0 && left < LATE;
+    const shuts = soon ? `${d.pickupLocation || 'Terminal'} closes in ${dur(left)}` : '';
+    if (st === 'Ready - not picked up') {
+      const rel = released(d), w = rel ? now - rel : 0, nd = blank(d.driverName) ? ', no driver' : '';
+      const shut = left != null && left <= 0 ? ' · closed for today' : '';
+      if (w >= LATE) return late(`Released ${dur(w)} ago${nd}${soon ? ' · ' + shuts : shut}`, soon ? left : 1e12 - w);
+      if (soon) return late(shuts + nd, left);
+      return need((rel ? `Released ${dur(w)} ago` : 'Released') + nd + shut, -w);
+    }
+    if (st === 'Driver dispatched' || st === 'Driver at airport') {
+      const seen = Math.max(+new Date(d.lastEmailAt || 0) || 0, +new Date(d.editedAt || 0) || 0);
+      if (seen && now - seen > 12 * 3600e3) return old('Was it picked up?');
+      if (soon && st === 'Driver dispatched') return late(shuts + ', not picked up yet', left);
+    }
+    return null;
+  }
+  const day = pDate(d), today = todayStr();
+  if (m === 'farm') {
+    if (st === 'Past - no update') return old('Did this arrive?');
+    if (st === 'Check') return {k:'check', t: byHand ? 'Marked as not arrived' : 'Email says not ready, or the date changed', s: 0};
+    if (['Driver assigned','Picked up - on the way'].includes(st)) return d.pickupDate && d.pickupDate < today ? old('Did this arrive?') : null;
+    if (st !== 'Scheduled' || !dueNow(d)) return null;
+    const nd = blank(d.driverName) ? ', no driver' : '';
+    if (d.pickupDate < today) return late(`Was due ${dayWord(d)}${nd}`, 1e12 - (now - day));
+    const t = noteTime(d.readyNote);
+    if (!t) return need('Pickup is today' + nd);
+    const at = atTime(day, t), left = at - now, hm = fmtHM(t[0], t[1]);
+    if (/appoint|appt/i.test(d.readyNote)) return left <= 0 ? late(`Appointment was ${hm}${nd}`, left) : left < LATE ? late(`Appointment in ${dur(left)}${nd}`, left) : need(`Appointment ${hm}${nd}`, left);
+    return left <= -LATE ? late(`Ready since ${hm}${nd}`, 1e12 + left) : need(`Ready ${left <= 0 ? 'since' : 'at'} ${hm}${nd}`, left);
+  }
+  if (st === 'Past - no update') return old('Was it delivered?');
+  if (st === 'Check') return {k:'check', t: byHand ? 'Marked as not delivered' : 'Email says it never arrived, or it was cancelled', s: 0};
+  if (['Acknowledged','Released','Out for delivery'].includes(st)) return d.dueDate && d.dueDate < today ? old('Was it delivered?') : null;
+  if (st !== 'Requested' || !smpDue(d)) return null;
+  if (d.dueDate && d.dueDate < today) return late(`Was due ${dayWord(d)}, no reply`, 1e12 - (now - day));
+  const t = day && noteTime(d.dueNote);
+  if (t) { const left = atTime(day, t) - now; if (left < LATE) return late(left <= 0 ? `Was due ${fmtHM(t[0], t[1])}, no reply` : `Due in ${dur(left)}, no reply`, left); }
+  const w = d.requestedAt ? now - new Date(d.requestedAt) : 0;
+  return w >= LATE ? late(`Asked ${dur(w)} ago, no reply`, 1e12 - w) : need('No reply from dispatch yet', -w);
+}
+const lateCls = d => urgent(mode, d)?.k === 'late' ? ' late' : '';
+const whyHtml = d => { const u = urgent(mode, d); return u && u.k === 'late' ? `<span class="why late">${esc(u.t)}</span>` : ''; };
+function withCtx(m, f){ const o = mode; setCtx(m); try { return f(); } finally { setCtx(o); } }
+function actItems(){
+  const out = [];
+  for (const m of ['air', 'farm', 'smp']) for (const d of store[m].values()) { const u = urgent(m, d); if (u) out.push({m, d, u}); }
+  return out.sort((a, b) => a.u.s - b.u.s || String(a.d.pickupDate || a.d.dueDate || '').localeCompare(String(b.d.pickupDate || b.d.dueDate || '')) || String(a.d.po || '').localeCompare(String(b.d.po || '')));
+}
+
+/* ---------- driver, truck and address lists (kept in the database, not in this public file) ---------- */
+let roster = {drivers: [], trucks: [], places: []};
+function setRoster(r){
+  roster = {drivers: r?.drivers || [], trucks: r?.trucks || [], places: r?.places || []};
+  $('dl-drv').innerHTML = roster.drivers.map(x => `<option>${esc(x.n)}</option>`).join('');
+  $('dl-trk').innerHTML = roster.trucks.map(x => `<option value="${esc(x.u)}">${esc(x.t)}</option>`).join('');
+}
+function mapUrl(m, d){
+  const raw = String((m === 'air' ? d.pickupLocation : m === 'farm' ? d.place : '') || '').trim(); if (!raw) return '';
+  const p = m === 'air' ? findPlace(raw) : null, names = [raw, p && p.name].filter(Boolean).map(x => x.toLowerCase());
+  const a = roster.places.find(x => names.includes(x.n.toLowerCase()));
+  if (a) return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(a.a);
+  const s = m === 'farm' ? raw + ' Ontario' : (p ? p.name.replace(/[–()]/g, ' ') : raw) + (/hamilton/i.test(raw) ? ' airport Ontario' : ' cargo Toronto Pearson airport');
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.replace(/\s+/g, ' '));
+}
+const mapLink = u => u ? `<a class="map" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${icon('pin')}Map</a>` : '';
+function phoneLinks(m, d){ // phone layout only: call the terminal, open the map
+  const p = m === 'air' ? findPlace(d.pickupLocation) : null, u = mapUrl(m, d);
+  return (p ? `<a class="qb mob" href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}" aria-label="Call ${esc(p.name)}">${icon('phone')}Call</a>` : '') +
+    (u ? `<a class="qb mob" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Map for this pickup">${icon('pin')}Map</a>` : '');
+}
+
+/* ---------- quick buttons ---------- */
+const CLOSED = ['Picked up','At warehouse','Delivered','Past - no update','Cancelled'];
+const qbtn = (q, label, main) => `<button type="button" class="qb${main ? ' main' : ''}" data-q="${q}">${label}</button>`;
+function drvCell(d){
+  if (CLOSED.includes(stOf(mode, d))) return blank(d.driverName) ? '<span class="none">No driver</span>' : `<span>${esc(d.driverName)}</span>`;
+  if (blank(d.driverName)) return qbtn('assign', 'Assign');
+  return `<button type="button" class="drvb" data-q="assign" title="Change driver">${esc(d.driverName)}</button>${d.truck ? `<span class="sub">truck ${esc(d.truck)}</span>` : ''}`;
+}
+function actCell(d){ // a board row's next step
+  const st = stOf(mode, d), u = urgent(mode, d);
+  let b = '';
+  if (u && u.k === 'old') b = `<span class="why">${esc(u.t)}</span>` + qbtn('yes', 'Yes') + qbtn('no', 'No');
+  else if (mode === 'air') b = ['Ready - not picked up','Driver dispatched','Driver at airport'].includes(st) ? qbtn('picked', 'Picked up') : st === 'Picked up' && blank(d.deliveredTo) ? qbtn('arrived', 'Arrived') : '';
+  else if (mode === 'farm') b = st === 'Picked up - on the way' ? qbtn('arrived', 'Arrived') : st === 'Driver assigned' || (st === 'Scheduled' && dueNow(d)) ? qbtn('picked', 'Picked up') : '';
+  else b = ['Acknowledged','Released','Out for delivery'].includes(st) ? qbtn('arrived', 'Delivered') : '';
+  return b + (CLOSED.includes(st) ? '' : phoneLinks(mode, d));
+}
+function stamp(){ const n = new Date(); return n.toLocaleDateString('en-US', {month:'short', day:'numeric'}) + ' ' + n.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}); }
+const nameOf = (m, d) => m === 'smp' ? smpName(d) : (pos(d).join(', ') || d.awb || 'No PO');
+// manual.status 'quick' = later email news may still move it forward; true = final, email leaves it alone.
+function apply(m, id, patch, man, msg){
+  const d = store[m].get(id); if (!d) return;
+  const prev = {manual: Object.assign({}, d.manual || {})};
+  for (const k in patch) prev[k] = d[k] ?? '';
+  write(m, id, Object.assign({}, patch, {manual: Object.assign({}, d.manual || {}, man)}));
+  toast(msg, () => { write(m, id, prev); });
+}
+const FINAL = {air:'Picked up', farm:'At warehouse', smp:'Delivered'};
+function quick(q, m, id){
+  const d = store[m].get(id); if (!d) return;
+  const n = nameOf(m, d);
+  if (q === 'assign') return askDriver(m, d);
+  if (q === 'picked') return apply(m, id, m === 'smp' ? {status:'Out for delivery'} : {status: m === 'air' ? 'Picked up' : 'Picked up - on the way', pickedUpAt: stamp()}, {status: m === 'air' ? true : 'quick'}, `${n}: ${m === 'smp' ? 'out for delivery' : 'picked up'}`);
+  if (q === 'arrived') return m === 'smp' ? apply(m, id, {status:'Delivered', deliveredAt: stamp()}, {status:true, deliveredAt:true}, `${n}: delivered`) : askArrived(m, d);
+  if (q === 'yes') return apply(m, id, {status: FINAL[m]}, {status:true}, `${n}: ${FINAL[m].toLowerCase()}`);
+  if (q === 'no') return apply(m, id, {status: m === 'air' ? 'Ready - not picked up' : 'Check'}, {status:'quick'}, `${n}: ${m === 'air' ? 'still to pick up' : 'moved to Check'}`);
+  if (q === 'cancel') return apply(m, id, {status:'Cancelled'}, {status:true}, `${n}: cancelled`);
+}
+const ACT_ROW = {
+  late: {title:'Late', note:'Waited 2 hours, closing or due within 2 hours, or the day has passed.'},
+  need: {title:'Needs a driver or a reply', note:'Due today, with time left.'},
+  check: {title:'Check', note:'Something is wrong with these. Sort it out, then set what happened.'},
+  old: {title:'Did these arrive?', note:'The day has gone by and no email confirmed it. Answer once and the row leaves this list.'}
+};
+function actRow({m, d, u}){
+  const b = u.k === 'old' ? qbtn('yes', m === 'air' ? 'Yes, picked up' : m === 'smp' ? 'Yes, delivered' : 'Yes, arrived', 1) + qbtn('no', 'No') + qbtn('cancel', 'Cancelled')
+    : qbtn('assign', blank(d.driverName) ? 'Assign driver' : 'Change driver', blank(d.driverName)) + qbtn('picked', m === 'smp' ? 'Out for delivery' : 'Picked up') + qbtn('arrived', m === 'smp' ? 'Delivered' : 'Arrived') + (u.k === 'check' ? qbtn('cancel', 'Cancelled') : '');
+  const where = m === 'air' ? [d.vendor, d.pickupLocation && 'at ' + d.pickupLocation].filter(Boolean).join(' ') : m === 'farm' ? d.place : (d.items ? prod(d.items) : d.kind);
+  const p = pDate(d), when = m !== 'air' && p ? p.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) : '';
+  const sub = [m === 'smp' ? d.title : prod(d.product), when, m === 'farm' && d.readyNote, m === 'smp' && d.requestedBy && 'asked by ' + d.requestedBy, d.driverName && 'driver ' + d.driverName + (d.truck ? ', truck ' + d.truck : '')].filter(Boolean).join(' · ');
+  const ref = m === 'air' ? (d.awb ? 'AWB ' + d.awb : '') : m === 'farm' ? (d.pl ? 'Load ' + d.pl.replace(/^JB-/, '') : '') : String(d.so || '');
+  return `<div class="arow${u.k === 'late' ? ' late' : ''}" data-m="${m}" data-id="${esc(d.id)}">
+    <span class="why${u.k === 'late' ? ' late' : ''}">${esc(u.t)}</span>
+    <div class="a-po">${icon(COPY[m].icon)}<div><button type="button" class="awb${m === 'smp' ? ' txt' : ''}" data-open aria-label="Open ${esc(nameOf(m, d))}"><span>${esc(nameOf(m, d))}</span></button><span class="sub">${esc(ref)}</span></div></div>
+    <div class="a-what"><b>${esc(where || 'Place not in email')}</b><span class="sub">${esc(sub)}</span></div>
+    <div class="a-btns">${b}${u.k === 'old' ? '' : phoneLinks(m, d)}</div>
+  </div>`;
+}
+function focusKey(){ const f = document.activeElement, r = f && f.closest && f.closest('#list [data-id]'); return r && (f.dataset.q || f.hasAttribute('data-open')) ? [r.dataset.m || '', r.dataset.id, f.dataset.q || ''] : null; }
+function focusBack(k){
+  if (!k) return;
+  const r = [...document.querySelectorAll('#list [data-id]')].find(x => x.dataset.id === k[1] && (x.dataset.m || '') === k[0]);
+  const b = r && r.querySelector(k[2] ? `[data-q="${k[2]}"]` : '[data-open]'); if (b) b.focus({preventScroll: true});
+}
+function renderAct(){
+  const back = focusKey(), ready = loaded.air && loaded.farm && loaded.smp;
+  const all = actItems(), vis = q ? all.filter(x => withCtx(x.m, () => { const v = view; view = 'all'; try { return matches(x.d); } finally { view = v; } })) : all;
+  let html = '';
+  for (const k of ['late', 'need', 'check', 'old']) {
+    const rows = vis.filter(x => x.u.k === k); if (!rows.length) continue;
+    html += `<section class="grp" data-g="${k}" id="g-${k}"><header class="grp-h"><h2>${ACT_ROW[k].title}</h2><span class="count">${rows.length}</span><p>${ACT_ROW[k].note}</p></header><div class="rows">${rows.map(actRow).join('')}</div></section>`;
+  }
+  $('list').innerHTML = html || `<div class="empty"><b>${!ready ? 'Loading the boards…' : q ? `Nothing here matches “${esc(q)}”` : 'Nothing needs action'}</b>${!ready ? '' : q ? 'Loads that need no action are on the Airport, NRV and Samples boards.' : 'Every load due today is covered.'}</div>`;
+  focusBack(back);
+  const n = k => all.filter(x => x.u.k === k).length, late = n('late'), tot = late + n('need') + n('check');
+  const big = $('h-n'); big.textContent = ready ? tot : '–';
+  big.classList.toggle('zero', ready && tot === 0); big.classList.toggle('calm', !ready || (tot > 0 && late === 0));
+  $('hero-label').textContent = !ready ? 'Loading the boards' : tot === 0 ? 'Nothing needs action' : tot === 1 ? 'Load needs action' : 'Loads need action';
+  const top = all.find(x => x.u.k === 'late');
+  $('h-sub').innerHTML = top ? `Most urgent: <span class="mono">${esc(nameOf(top.m, top.d))}</span> · ${esc(top.u.t)}` : '';
+  $('kpis').innerHTML = [['late', 'Late'], ['need', 'Driver or reply'], ['check', 'To check'], ['old', 'Did it arrive?']].map(([g, l]) => `<li><button class="kpi" data-g="${g}"><b>${ready ? n(g) : '–'}</b><span>${l}</span></button></li>`).join('');
+  sideInfo();
+}
+
+/* ---------- assign / arrived pop-up ---------- */
+const qk = $('qk'), qf = $('qk-f');
+let qkDone = null;
+qf.addEventListener('submit', e => { e.preventDefault(); if (qkDone && qkDone() !== false) qk.close(); });
+qk.addEventListener('click', e => { if (e.target === qk || e.target.closest('[data-x]')) qk.close(); });
+const recent = () => { try { return JSON.parse(localStorage.getItem('ap-drivers') || '[]'); } catch { return []; } };
+function askDriver(m, d){
+  let pick = d.driverName || '', truckTouched = false;
+  const types = [...new Set(roster.trucks.map(x => x.t || 'Other'))];
+  const known = roster.trucks.some(x => x.u === d.truck);
+  const at = m === 'farm' ? d.place : m === 'air' ? d.pickupLocation : '';
+  qf.innerHTML = `<h2 id="qk-t">Assign driver</h2><p>${esc(nameOf(m, d))}${at ? ' · ' + esc(at) : ''}</p>
+    <label>Driver<input id="qk-q" type="search" autocomplete="off" placeholder="${roster.drivers.length ? 'Find a driver, or type a name' : 'Type a name'}"></label>
+    <div class="qk-list" id="qk-l"></div>
+    <label>Truck<select id="qk-k"><option value="">No truck yet</option>${d.truck && !known ? `<option>${esc(d.truck)}</option>` : ''}${types.map(t => `<optgroup label="${esc(t)}">${roster.trucks.filter(x => (x.t || 'Other') === t).map(x => `<option>${esc(x.u)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <div class="row2"><button type="button" class="btn" data-x>Back</button><button type="submit" class="btn primary" id="qk-go">Assign</button></div>`;
+  const inp = $('qk-q'), sel = $('qk-k'), go = $('qk-go'); sel.value = d.truck || '';
+  const draw = () => {
+    const s = inp.value.trim(), lo = s.toLowerCase(), hit = roster.drivers.filter(x => x.n.toLowerCase().includes(lo));
+    const b = (n, sub) => `<button type="button" class="pick" data-n="${esc(n)}" aria-pressed="${n === pick}"><span>${esc(n)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+    const sub = x => [x.c, x.u].filter(Boolean).join(' · ');
+    const rec = s ? [] : recent().map(n => roster.drivers.find(x => x.n === n) || {n}).slice(0, 4);
+    const own = pick && !s && !roster.drivers.some(x => x.n === pick) && !rec.some(x => x.n === pick) ? b(pick, 'named now') : '';
+    const typed = s && !hit.some(x => x.n.toLowerCase() === lo) ? b(s, 'use this name') : '';
+    $('qk-l').innerHTML = own + (rec.length ? '<h3>Recent</h3>' + rec.map(x => b(x.n, sub(x))).join('') + '<h3>All drivers</h3>' : '') + hit.filter(x => !rec.some(y => y.n === x.n)).map(x => b(x.n, sub(x))).join('') + typed;
+    go.disabled = !pick; go.textContent = pick ? 'Assign ' + pick.split(' ')[0] : 'Assign';
+  };
+  const choose = n => { pick = n; const x = roster.drivers.find(y => y.n === n); if (!truckTouched && x) sel.value = roster.trucks.some(k => k.u === x.u) ? x.u : ''; const l = $('qk-l'), y = l.scrollTop; draw(); l.scrollTop = y; };
+  inp.addEventListener('input', draw);
+  inp.addEventListener('keydown', e => { if (e.key !== 'Enter') return; const f = $('qk-l').querySelector('.pick'); if (inp.value.trim() && f && pick !== f.dataset.n) { e.preventDefault(); choose(f.dataset.n); } });
+  sel.addEventListener('change', () => { truckTouched = true; });
+  $('qk-l').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) { choose(b.dataset.n); go.focus(); } });
+  draw();
+  qkDone = () => {
+    if (!pick) return false;
+    const st = stOf(m, d), patch = {driverName: pick, truck: sel.value}, man = {driverName:true, truck:true};
+    const to = {air: ['Ready - not picked up','Off list - check'].includes(st) && 'Driver dispatched', farm: ['Scheduled','Check'].includes(st) && 'Driver assigned', smp: ['Requested','Check'].includes(st) && 'Acknowledged'}[m];
+    if (to) { patch.status = to; man.status = 'quick'; }
+    try { localStorage.setItem('ap-drivers', JSON.stringify([pick, ...recent().filter(n => n !== pick)].slice(0, 6))); } catch {}
+    apply(m, d.id, patch, man, `${nameOf(m, d)}: ${pick}${sel.value ? ', truck ' + sel.value : ''}`);
+  };
+  qk.showModal();
+  if (matchMedia('(pointer:coarse)').matches) $('qk-l').querySelector('.pick')?.focus(); else inp.focus();
+}
+function askArrived(m, d){
+  const P = ['Zenway', 'KF', 'PRO-PAK', 'BURNAC'], guess = String(d.deliveredTo || d.deliveryLocation || (m === 'farm' ? 'Zenway' : '')).toLowerCase();
+  let place = P.find(x => guess.startsWith(x.toLowerCase())) || '';
+  qf.innerHTML = `<h2 id="qk-t">Arrived</h2><p>${esc(nameOf(m, d))}</p>
+    <div class="places4" role="group" aria-label="Where">${P.map(x => `<button type="button" class="pick" data-n="${x}" aria-pressed="${x === place}">${x}</button>`).join('')}</div>
+    <label>Door (optional)<input id="qk-d" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(m === 'farm' ? d.door : '')}"></label>
+    <div class="row2"><button type="button" class="btn" data-x>Back</button><button type="submit" class="btn primary" id="qk-go">Mark arrived</button></div>`;
+  const go = $('qk-go'); go.disabled = !place;
+  qf.querySelector('.places4').addEventListener('click', e => { const b = e.target.closest('.pick'); if (!b) return; place = b.dataset.n; for (const x of qf.querySelectorAll('.places4 .pick')) x.setAttribute('aria-pressed', x.dataset.n === place); go.disabled = false; $('qk-d').focus(); });
+  qkDone = () => {
+    if (!place) return false;
+    const door = $('qk-d').value.trim();
+    const patch = m === 'farm' ? {status:'At warehouse', deliveredTo: place, door} : {status:'Picked up', deliveredTo: place + (door ? ' door ' + door : '')};
+    if (m === 'air' && blank(d.pickedUpAt)) patch.pickedUpAt = stamp();
+    apply(m, d.id, patch, Object.assign({status:true, deliveredTo:true}, m === 'farm' && door ? {door:true} : {}), `${nameOf(m, d)}: arrived at ${place}${door ? ', door ' + door : ''}`);
+  };
+  qk.showModal(); $('qk-d').focus();
+}
+
 function render(){
+  if (screen === 'act') { renderAct(); return; }
   const all = [...docs.values()];
   const vis = all.filter(matches);
   const f = document.activeElement;
   const refocus = f && f.matches && f.matches('#list [data-st]') ? f.closest('.row').dataset.id : null;
+  const back = focusKey();
   let html = '', i = 0, any = false;
   for (const G of GROUPS) {
-    if (G.g === 'done' && view === 'open' && !q) continue;
+    if ((G.g === 'done' || G.g === 'canc') && view === 'open' && !q) continue;
     const rows = vis.filter(d => G.when ? G.when(d) : G.st.includes(d.status || defStatus()))
       .sort(G.g === 'done' ? (a, b) => String(b.lastEmailAt || '').localeCompare(String(a.lastEmailAt || '')) : sortRows);
     if (!rows.length) continue;
@@ -720,7 +1068,9 @@ function render(){
   $('list').innerHTML = html;
   const det = $('g-done'); if (det) det.addEventListener('toggle', () => { if (!q) doneOpen = det.open; });
   if (refocus) { const s = $('list').querySelector(`.row[data-id="${CSS.escape(refocus)}"] [data-st]`); if (s) s.focus(); }
+  focusBack(back);
   if (docs.size) rendered = true;
+  $('h-n').classList.remove('calm');
   hero(all);
   sideInfo();
 }
@@ -728,6 +1078,8 @@ function render(){
 /* ---------- counts on the switch ---------- */
 function sideInfo(){
   if (!db) return;
+  const need = actItems().filter(x => x.u.k !== 'old'), late = need.filter(x => x.u.k === 'late').length;
+  { const el = $('cnt-act'); el.textContent = loaded.air && loaded.farm && loaded.smp ? need.length : ''; el.classList.toggle('hot', need.length > 0); el.title = need.length + ' need action, ' + late + ' late'; }
   const a = [...store.air.values()].filter(d => d.status === 'Ready - not picked up').length;
   const f = [...store.farm.values()].filter(FARM_GROUPS[0].when).length;
   const s = [...store.smp.values()].filter(SMP_GROUPS[0].when).length;
@@ -804,17 +1156,19 @@ function hero(all){
 /* ---------- sync line ---------- */
 function syncLine(){
   const el = $('sync');
+  const meta = screen === 'act' ? ['air', 'farm', 'smp'].map(m => metas[m]).filter(x => x && x.syncedAt).sort((a, b) => new Date(a.syncedAt) - new Date(b.syncedAt))[0] : metas[mode];
   if (!meta || !meta.syncedAt) { el.className = 'sync off'; if (db) $('sync-t').textContent = 'Waiting for the first email sync'; return; }
-  const old = Date.now() - new Date(meta.syncedAt) > 3 * 3600e3;
+  const old = Date.now() - new Date(meta.syncedAt) > 90 * 60000;
   el.className = 'sync' + (old ? ' stale' : '');
-  $('sync-t').textContent = `Email sync ${fmtWhen(meta.syncedAt)}` + (mode === 'air' && meta.latestList?.subject ? ` · ${meta.latestList.subject}` : '');
-  el.title = (mode === 'smp' ? 'Updates from Outlook sample and sprinter emails every 2 hours' : mode === 'farm' ? 'Updates from Outlook pickup emails every 2 hours' : 'Updates from the Outlook Airport folder every 2 hours') + (old ? '. The last sync is older than expected.' : '');
+  $('sync-t').textContent = `Email sync ${fmtWhen(meta.syncedAt)}` + (screen === 'air' && meta.latestList?.subject ? ` · ${meta.latestList.subject}` : '');
+  el.title = (screen === 'act' ? 'Updates from Outlook every 30 minutes' : mode === 'smp' ? 'Updates from Outlook sample and sprinter emails every 30 minutes' : mode === 'farm' ? 'Updates from Outlook pickup emails every 30 minutes' : 'Updates from the Outlook Airport folder every 30 minutes') + (old ? '. The last sync is older than expected.' : '');
 }
 
 /* ---------- saving ---------- */
-function save(id, patch){
+const save = (id, patch) => write(mode, id, patch);
+function write(m, id, patch){
   if (!db) { toast('Not connected – change not saved'); return Promise.resolve(); }
-  const coll = C().coll;
+  const coll = COPY[m].coll;
   const run = () => db.doc(coll + '/' + id).update(Object.assign(patch, {editedAt: new Date().toISOString()})).catch(e => toast('Could not save: ' + (e?.message || e)));
   const p = (pending.get(id) || Promise.resolve()).then(run);
   pending.set(id, p);
@@ -833,8 +1187,9 @@ function field(f, label, mono, list, d){
   return `<label class="fld${m}"><span class="fl">${esc(label)}<em class="ed" title="Set by dispatch – the email sync leaves this alone">edited</em></span><input data-f="${f}"${mono ? ' class="mono"' : ''}${list ? ` list="${list}"` : ''} value="${esc(d ? d[f] : '')}" autocomplete="off"${!d && f === 'po' ? ' required placeholder="JB574231"' : !d && f === 'awb' ? ' placeholder="014-12345678"' : !d && f === 'pickupDate' ? ` placeholder="${todayStr()}"` : ''}></label>`;
 }
 function termHtml(d){
+  if (mode === 'farm') { const u = d && mapUrl('farm', d); return u ? `<div class="term"><b>${esc(d.place)}</b>${mapLink(u)}</div>` : ''; }
   const p = findPlace(d && d.pickupLocation); if (!p) return '';
-  return `<div class="term"><b>${esc(p.name)}</b><a class="mono" href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}">${esc(p.phone)}</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a><span>Today <span class="mono">${esc(p.h[dayIdx()])}</span></span></div>`;
+  return `<div class="term"><b>${esc(p.name)}</b><a class="mono" href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}">${esc(p.phone)}</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a><span>Today <span class="mono">${esc(p.h[dayIdx()])}</span></span>${mapLink(mapUrl('air', d))}</div>`;
 }
 function trailHtml(d){
   const li = [];
@@ -852,7 +1207,7 @@ function buildDrawer(){
   const isNew = drawer.mode === 'new';
   const d = isNew ? null : docs.get(drawer.id);
   const st = d ? statusChip(d, 'Status') : `<span class="eyebrow" style="margin:0">New ${C().unit}</span>`;
-  const groups = FIELD_GROUPS.map(([t, fs]) => `<section class="dw-sec"><h3>${t}</h3><div class="fields">${fs.map(x => field(x[0], x[1], x[2], x[3], d)).join('')}</div>${t === 'At the airport' ? `<div data-term>${termHtml(d)}</div>` : ''}</section>`).join('');
+  const groups = FIELD_GROUPS.map(([t, fs]) => `<section class="dw-sec"><h3>${t}</h3><div class="fields">${fs.map(x => field(x[0], x[1], x[2], x[3], d)).join('')}</div>${t === 'At the airport' || t === 'Pickup' ? `<div data-term>${termHtml(d)}</div>` : ''}</section>`).join('');
   const notesM = d && d.manual && d.manual.notes ? ' m' : '';
   $('dw-in').innerHTML = `
     <header class="dw-h">
@@ -968,8 +1323,11 @@ $('list').addEventListener('change', e => {
   saveField(e.target.closest('.row').dataset.id, 'status', e.target.value);
 });
 $('list').addEventListener('click', e => {
-  if (e.target.closest('.chip, summary')) return;
-  const row = e.target.closest('.row'); if (!row) return;
+  if (e.target.closest('.chip, summary, a')) return;
+  const row = e.target.closest('.row, .arow'); if (!row) return;
+  const m = row.dataset.m || mode, b = e.target.closest('[data-q]');
+  if (b) { quick(b.dataset.q, m, row.dataset.id); return; }
+  if (m !== mode) setCtx(m);
   openDrawer('edit', row.dataset.id);
 });
 $('kpis').addEventListener('click', e => {
@@ -995,29 +1353,29 @@ $('add').addEventListener('click', () => { if (!db) { toast('Not connected yet')
 try { const v = localStorage.getItem('ap-view'); if (['open','list','all'].includes(v)) setView(v); } catch {}
 
 /* ---------- board switch: airport / farm & warehouse ---------- */
+function setCtx(m){ mode = m; [STATUSES, LABEL, TONE, GROUPS, FIELD_GROUPS] = SETS[m]; docs = store[m]; meta = metas[m]; }
 function setMode(m, quiet){
   if (!COPY[m]) return;
+  const K = COPY[m];
   if (drawer) { const dlg = $('dw'); dlg.classList.remove('in'); if (dlg.open) dlg.close(); drawer = null; }
-  mode = m;
+  screen = m; document.body.dataset.screen = m;
   const air = m === 'air';
-  [STATUSES, LABEL, TONE, GROUPS, FIELD_GROUPS] = SETS[m];
-  docs = store[m]; meta = metas[m];
+  if (m !== 'act') setCtx(m);
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === m);
-  $('brand-i').innerHTML = `<use href="#i-${C().icon}"/>`;
-  document.title = 'Pick Ups – ' + C().title;
-  $('seg-list').textContent = C().list;
-  $('q').placeholder = C().q;
-  $('add-t').textContent = C().add; $('add').title = C().add;
-  $('foot').innerHTML = C().foot;
+  $('brand-i').innerHTML = `<use href="#i-${K.icon}"/>`;
+  document.title = 'Pick Ups – ' + K.title;
+  $('seg-list').textContent = K.list;
+  $('q').placeholder = K.q;
+  $('add-t').textContent = K.add; $('add').title = K.add;
+  $('foot').innerHTML = K.foot;
   $('ref').hidden = !air;
-  $('list').classList.toggle('farm', !air);
-  document.querySelector('.hero .eyebrow').textContent = m === 'smp' ? 'Needs dispatch' : 'Needs a driver';
+  $('list').classList.toggle('farm', m === 'farm' || m === 'smp');
+  document.querySelector('.hero .eyebrow').textContent = m === 'act' ? 'All three boards' : m === 'smp' ? 'Needs dispatch' : 'Needs a driver';
   rendered = false; doneOpen = false;
-  try { localStorage.setItem('ap-mode', m); } catch {}
   if (!quiet) { render(); syncLine(); const l = $('list'); l.classList.remove('fade'); void l.offsetWidth; l.classList.add('fade'); }
 }
-$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m); });
-try { const m = localStorage.getItem('ap-mode'); if (COPY[m]) setMode(m, true); } catch {}
+$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== screen) setMode(b.dataset.m); });
+setMode('act', true);   // the board always opens on what needs doing
 
 /* ---------- light / dark ---------- */
 (() => {
@@ -1046,10 +1404,13 @@ try { const m = localStorage.getItem('ap-mode'); if (COPY[m]) setMode(m, true); 
     db.collection(COPY[m].coll).onSnapshot(snap => {
       store[m] = new Map(snap.docs.map(s => [s.id, Object.assign({id: s.id}, s.data())]));
       loaded[m] = true;
-      if (mode === m) { docs = store[m]; render(); refreshDrawer(); } else sideInfo();
+      if (mode === m) docs = store[m];
+      if (screen === 'act' || screen === m) render(); else sideInfo();
+      if (mode === m) refreshDrawer();
     }, err => { if (mode === m) $('sync-t').textContent = 'Could not load ' + COPY[m].unit + 's: ' + (err?.message || err); });
-    db.doc(COPY[m].meta).onSnapshot(s => { metas[m] = s.exists ? s.data() : null; if (mode === m) { meta = metas[m]; syncLine(); } }, () => {});
+    db.doc(COPY[m].meta).onSnapshot(s => { metas[m] = s.exists ? s.data() : null; if (mode === m) meta = metas[m]; if (screen === 'act' || screen === m) syncLine(); }, () => {});
   }
+  db.doc('meta/roster').onSnapshot(s => setRoster(s.exists ? s.data() : null), () => {});
 })();
 // keep "released … ago" and closing times current
 setInterval(() => { if (!document.querySelector('#list [data-st]:focus')) render(); syncLine(); }, 60000);
@@ -1194,6 +1555,30 @@ function amsg(t, ok){ $('a-msg').textContent = t; $('a-msg').classList.toggle('o
 $('people-b').textContent = 'Admin';
 $('people-b').addEventListener('click', () => { amsg(''); $('a-team-hint').textContent = '(not needed the first time)'; $('a-sync-hint').textContent = '(not needed the first time)'; for (const id of ['a-team-old','a-team-new','a-sync-old','a-sync-new']) $(id).value = ''; dlg.showModal(); });
 $('a-close').addEventListener('click', () => dlg.close());
+// Driver, truck and address lists live in the database (behind the password), never in this public file.
+$('people-b').addEventListener('click', async () => {
+  $('a-list-go').disabled = true;
+  try {
+    const s = await getDoc(doc(fs, 'meta/roster')), r = s.exists() ? s.data() : {};
+    $('a-drv').value = (r.drivers || []).map(x => [x.n, x.c, x.u].join(', ').replace(/(, )+$/, '')).join('\n');
+    $('a-trk').value = (r.trucks || []).map(x => [x.u, x.t].filter(Boolean).join(', ')).join('\n');
+    $('a-adr').value = (r.places || []).map(x => x.n + ' = ' + x.a).join('\n');
+    $('a-list-go').disabled = false;
+  } catch (err) { amsg('Could not load the lists: ' + why(err)); }
+});
+$('a-list').addEventListener('submit', async e => {
+  e.preventDefault();
+  const lines = id => $(id).value.split('\n').map(x => x.trim()).filter(Boolean), cut = x => x.split(',').map(y => y.trim());
+  try {
+    await setDoc(doc(fs, 'meta/roster'), {
+      drivers: lines('a-drv').map(cut).map(([n, c = '', u = '']) => ({ n, c, u })),
+      trucks: lines('a-trk').map(cut).map(([u, t = '']) => ({ u, t })),
+      places: lines('a-adr').map(x => { const i = x.indexOf('='); return i < 1 ? null : { n: x.slice(0, i).trim(), a: x.slice(i + 1).trim() }; }).filter(x => x && x.a),
+      updatedAt: new Date().toISOString()
+    });
+    amsg('Lists saved.', true);
+  } catch (err) { amsg('Could not save the lists: ' + why(err)); }
+});
 async function setLogin(email, oldPw, newPw, label){
   try {
     // First time the login doesn't exist yet: create it, whatever is in the "now" box (browsers fill it in).
