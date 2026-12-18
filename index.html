@@ -1269,7 +1269,7 @@ async function setLogin(email, oldPw, newPw, label){
     amsg(label + ' set.', true);
     return true;
   } catch (err) {
-    amsg(label + ': ' + (err?.code === 'auth/invalid-credential' ? 'the 
+    amsg(label + ': ' + (err?.code === 'auth/invalid-credential' ? 'the “now” password isn’t right.' : why(err)));
     return false;
   }
 }
