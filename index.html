@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pick Ups</title>
+<script>
+// Light / dark choice saved on this device; without one the page follows the device setting. Runs first so the page never flashes the other colours.
+try { const t = localStorage.getItem('ap-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -204,32 +208,6 @@ details.grp>summary:hover h2{text-decoration:underline;text-underline-offset:3px
 /* ready-time badge, email age */
 .badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;margin-left:6px;border-radius:5px;background:var(--warn-soft);color:var(--warn);font:600 12px/1 var(--f-mono);white-space:nowrap;vertical-align:middle}
 .cell .sub.age{font-family:var(--f-mono);font-size:12px}
-/* today strip */
-.today{padding:0 0 22px}
-.today[hidden]{display:none}
-.today-h{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
-.today-h h2{margin:0;font:600 16px/1.2 var(--f-display);letter-spacing:-.005em}
-.today-h span{font-size:13px;color:var(--ink-3)}
-.today-h .count{font:500 13px/1 var(--f-mono)}
-.today-empty{margin:0;font-size:14px;color:var(--ink-3)}
-.tl{display:flex;gap:8px;margin:0;padding:2px 2px 8px;list-style:none;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}
-.tl li{flex:none;display:flex;scroll-snap-align:start}
-.tchip{--tone:var(--neutral);display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:168px;padding:9px 12px 10px;border:1px solid var(--line);border-top:3px solid var(--tone);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color var(--fast) var(--ease),transform var(--fast) var(--ease)}
-.tchip:hover{background:var(--surface-2)}
-.tchip:active{transform:scale(.98)}
-.tchip .tt{font:600 12.5px/1.2 var(--f-mono);color:var(--tone)}
-.tchip .tp{display:flex;align-items:center;gap:6px;font:600 14px/1.3 var(--f-mono)}
-.tchip .tp .i{width:14px;height:14px;color:var(--ink-3);flex:none}
-.tchip .tw{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px;color:var(--ink-2)}
-.tchip .ts{font-size:12px;color:var(--ink-3)}
-.tchip.done{opacity:.55}
-.tchip .tp{max-width:100%}
-.tchip .tp>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.tchip .tp.txt{font-family:var(--f-body)}
-.awb.txt{font:600 15px/1.3 var(--f-body)}
-.dw-awb.txt{font-family:var(--f-body)}
-.tl .now{align-items:stretch;padding:0 2px}
-.tl .now span{display:flex;align-items:center;writing-mode:vertical-rl;transform:rotate(180deg);padding-right:5px;border-right:2px solid var(--accent);font:600 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 /* counts on the board switch */
 .modes .cnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--surface-2);color:var(--ink-3);font:600 12px/20px var(--f-mono);text-align:center;font-variant-numeric:tabular-nums}
 .modes .cnt:empty{display:none}
@@ -344,7 +322,7 @@ dialog.drawer.in::backdrop{opacity:1}
     </nav>
     <div class="topr">
       <div class="sync off" id="sync"><span class="led"></span><span id="sync-t">Connecting…</span></div>
-      <div class="who" id="who" hidden><span id="who-e"></span> · <button type="button" id="people-b" hidden>People</button><span id="people-sep" hidden> · </span><button type="button" id="signout">Sign out</button></div>
+      <div class="who" id="who" hidden><button type="button" id="theme-b">Light mode</button> · <span id="who-e"></span> · <button type="button" id="people-b" hidden>People</button><span id="people-sep" hidden> · </span><button type="button" id="signout">Sign out</button></div>
     </div>
   </header>
 
@@ -359,8 +337,6 @@ dialog.drawer.in::backdrop{opacity:1}
     </div>
     <ul class="kpis" id="kpis" aria-label="Other shipments"></ul>
   </section>
-
-  <section class="today" id="today" aria-label="Today on both boards" hidden></section>
 
   <div class="toolbar">
     <div class="seg" id="seg" role="group" aria-label="Show">
@@ -747,7 +723,7 @@ function render(){
   sideInfo();
 }
 
-/* ---------- counts on the switch + today strip (both boards) ---------- */
+/* ---------- counts on the switch ---------- */
 function sideInfo(){
   if (!db) return;
   const a = [...store.air.values()].filter(d => d.status === 'Ready - not picked up').length;
@@ -756,60 +732,7 @@ function sideInfo(){
   for (const [id, n, ok, l] of [['cnt-air', a, loaded.air, 'released at the airport, no driver'], ['cnt-farm', f, loaded.farm, 'due, no driver yet'], ['cnt-smp', s, loaded.smp, 'waiting on dispatch']]) {
     const el = $(id); el.textContent = ok ? n : ''; el.classList.toggle('hot', n > 0); el.title = n + ' ' + l;
   }
-  todayStrip();
 }
-function todayItems(){
-  const out = [], ts = todayStr(), now = new Date();
-  for (const d of store.farm.values()) {
-    if (d.pickupDate !== ts) continue;
-    const st = d.status || 'Scheduled', t = noteTime(d.readyNote);
-    out.push({m:'farm', id:d.id, min: t ? t[0] * 60 + t[1] : null, po: pos(d)[0] || 'No PO', where: d.place || '', done: st === 'At warehouse',
-      tone: st === 'Scheduled' ? 'accent' : (FARM_TONE[st] || 'neutral'),
-      what: st === 'Scheduled' ? (t ? (/appoint|appt/i.test(d.readyNote) ? 'appointment' : 'ready') + ' · no driver' : 'pickup · no driver') : FARM_LABEL[st].toLowerCase() + (d.driverName ? ' · ' + d.driverName : '')});
-  }
-  for (const d of store.smp.values()) {
-    if (d.dueDate !== ts) continue;
-    const st = d.status || 'Requested', t = noteTime(d.dueNote);
-    out.push({m:'smp', id:d.id, min: t ? t[0] * 60 + t[1] : null, po: smpName(d), where: d.items || d.kind || '', done: st === 'Delivered',
-      tone: st === 'Requested' ? 'accent' : (SMP_TONE[st] || 'neutral'),
-      what: st === 'Requested' ? (d.kind || 'delivery').toLowerCase() + ' · no reply yet' : SMP_LABEL[st].toLowerCase() + (d.driverName ? ' · ' + d.driverName : '')});
-  }
-  for (const d of store.air.values()) {
-    const st = d.status || 'Not ready yet', rel = released(d);
-    let min, what;
-    if (rel && rel.toDateString() === now.toDateString()) { min = rel.getHours() * 60 + rel.getMinutes(); what = 'released'; }
-    else {
-      const m = /^(\d{1,2})[-\s/]([a-z]{3})\D*?(\d{1,2}):(\d{2})/i.exec(d.tentativeReady || '');
-      if (!m || +m[1] !== now.getDate() || MON[m[2].toLowerCase()] !== now.getMonth()) continue;
-      min = +m[3] * 60 + +m[4]; what = 'tentative ready';
-    }
-    out.push({m:'air', id:d.id, min, po: pos(d)[0] || d.awb || 'No PO', where: d.pickupLocation || d.vendor || '', done: st === 'Picked up',
-      tone: AIR_TONE[st] || 'neutral', what: st === 'Picked up' ? 'picked up' : st === 'Ready - not picked up' ? what + ' · no driver' : AIR_LABEL[st].toLowerCase()});
-  }
-  return out.sort((x, y) => (x.min ?? -1) - (y.min ?? -1) || x.po.localeCompare(y.po));
-}
-function todayStrip(){
-  const el = $('today'), items = todayItems(), now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes(), nowLi = `<li class="now"><span>Now</span></li>`;
-  let html = '', put = false;
-  for (const it of items) {
-    if (!put && it.min != null && it.min > nowMin) { html += nowLi; put = true; }
-    html += `<li><button class="tchip t-${it.tone}${it.done ? ' done' : ''}" data-tm="${it.m}" data-tid="${esc(it.id)}" title="Open ${it.m === 'smp' ? '' : 'PO '}${esc(it.po)}">
-      <span class="tt">${it.min == null ? 'Any time' : esc(fmtHM(Math.floor(it.min / 60), it.min % 60))}</span>
-      <span class="tp${it.m === 'smp' ? ' txt' : ''}">${icon(COPY[it.m].icon)}<span>${esc(it.po)}</span></span>
-      <span class="tw">${esc(it.where || '—')}</span><span class="ts">${esc(it.what)}</span></button></li>`;
-  }
-  if (items.length && !put) html += nowLi;
-  el.hidden = false;
-  el.innerHTML = `<div class="today-h"><h2>Today</h2><span>${esc(now.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'}))} · all three boards</span><span class="count">${items.length}</span></div>`
-    + (items.length ? `<ol class="tl">${html}</ol>` : `<p class="today-empty">Nothing booked for today on any board.</p>`);
-}
-$('today').addEventListener('click', e => {
-  const b = e.target.closest('.tchip'); if (!b) return;
-  if (b.dataset.tm !== mode) setMode(b.dataset.tm);
-  if (docs.has(b.dataset.tid)) openDrawer('edit', b.dataset.tid);
-});
-
 function farmHero(all){
   const by = s => all.filter(d => s.includes(d.status || 'Scheduled'));
   const due = all.filter(FARM_GROUPS[0].when);
@@ -1093,6 +1016,20 @@ function setMode(m, quiet){
 }
 $('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m); });
 try { const m = localStorage.getItem('ap-mode'); if (COPY[m]) setMode(m, true); } catch {}
+
+/* ---------- light / dark ---------- */
+(() => {
+  const root = document.documentElement, sys = matchMedia('(prefers-color-scheme: dark)'), b = $('theme-b');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : sys.matches;
+  const label = () => { b.textContent = isDark() ? 'Light mode' : 'Dark mode'; };
+  b.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('ap-theme', root.dataset.theme); } catch {}
+    label();
+  });
+  sys.addEventListener('change', label);
+  label();
+})();
 
 /* ---------- terminals ---------- */
 (() => {
