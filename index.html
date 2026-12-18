@@ -59,7 +59,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .who{font-size:12.5px;color:var(--ink-3)}
 .who button,.linkbtn{appearance:none;border:0;background:none;padding:0;color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12.5px}
 .linkbtn{font-size:13.5px}
-/* ---------- sign-in gate and people list ---------- */
+/* ---------- sign-in gate and admin panel ---------- */
 .gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:var(--canvas)}
 .gate[hidden]{display:none}
 .gate-card{width:min(420px,100%);padding:28px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
@@ -378,7 +378,7 @@ dialog.drawer.in::backdrop{opacity:1}
     <div class="places" id="places"></div>
   </details>
 
-  <p class="foot" id="foot">Rows fill in from the Outlook Airport folder at 9, 12, 3 and 6. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.</p>
+  <p class="foot" id="foot">Rows fill in from the Outlook Airport folder every 2 hours. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.</p>
 </div>
 
 <dialog class="drawer" id="dw" aria-labelledby="dw-awb"><div class="dw" id="dw-in"></div></dialog>
@@ -394,29 +394,37 @@ dialog.drawer.in::backdrop{opacity:1}
     <h1><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg>Pick Ups</h1>
     <p id="gate-p">Loading…</p>
     <form id="gate-f" hidden>
-      <label>Work email<input id="g-email" type="email" autocomplete="username" required></label>
-      <label id="g-pw-l">Password<input id="g-pw" type="password" autocomplete="current-password" minlength="8" required></label>
+      <label id="g-email-l" hidden>Admin email<input id="g-email" type="email" autocomplete="username"></label>
+      <label>Password<input id="g-pw" type="password" autocomplete="current-password" required></label>
       <div class="gate-msg" id="gate-msg" role="status"></div>
-      <button class="btn primary" id="g-go" type="submit">Sign in</button>
-      <div class="row2"><button type="button" class="linkbtn" id="g-mode">New here? Create your login</button><button type="button" class="linkbtn" id="g-reset">Forgot password</button></div>
+      <button class="btn primary" id="g-go" type="submit">Open the board</button>
+      <div class="row2"><button type="button" class="linkbtn" id="g-mode">Admin sign in</button><button type="button" class="linkbtn" id="g-new" hidden>First time? Create the admin login</button><button type="button" class="linkbtn" id="g-reset" hidden>Forgot admin password</button></div>
     </form>
     <div id="gate-wait" hidden>
       <div class="gate-msg" id="wait-msg" role="status"></div>
-      <div class="row2"><button class="btn primary" type="button" id="w-again">I’ve confirmed it</button><button type="button" class="linkbtn" id="w-resend">Send the email again</button><button type="button" class="linkbtn" id="w-out">Use another email</button></div>
+      <div class="row2"><button class="btn primary" type="button" id="w-again">I’ve confirmed it</button><button type="button" class="linkbtn" id="w-resend">Send the email again</button><button type="button" class="linkbtn" id="w-out">Back</button></div>
     </div>
   </div>
 </div>
 
-<dialog class="people" id="people">
+<dialog class="people" id="admin">
   <div class="gate-card">
-    <h2>People</h2>
-    <p>Only emails on this list can open the board. Each person then creates their own login on the sign-in page.</p>
-    <ul class="plist" id="plist"></ul>
-    <form id="p-add">
-      <label>Add an email<input id="p-email" type="email" required placeholder="name@nrvdistributors.com"></label>
-      <label class="chk"><input type="checkbox" id="p-sync">Email-sync login for this PC (no inbox check)</label>
-      <div class="row2"><button class="btn primary" type="submit">Add</button><button class="btn" type="button" id="p-close">Close</button></div>
+    <h2>Admin</h2>
+    <p>Everyone opens the board with the shared password. Change it here when someone leaves: everyone is then signed out within the hour and needs the new password.</p>
+    <form id="a-team">
+      <label>Shared password now <span class="sub" id="a-team-hint"></span><input id="a-team-old" type="password" autocomplete="off"></label>
+      <label>New shared password (8+ characters)<input id="a-team-new" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div class="row2"><button class="btn primary" type="submit" id="a-team-go">Set shared password</button></div>
     </form>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <form id="a-sync">
+      <p style="margin:0 0 8px">Email-sync login: the office PC uses it to put email results on the board. After changing it, run Set-PickUpsSyncLogin.ps1 on that PC with the same password.</p>
+      <label>Email-sync password now <span class="sub" id="a-sync-hint"></span><input id="a-sync-old" type="password" autocomplete="off"></label>
+      <label>New email-sync password (8+ characters)<input id="a-sync-new" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div class="row2"><button class="btn primary" type="submit" id="a-sync-go">Set email-sync password</button></div>
+    </form>
+    <div class="gate-msg" id="a-msg" role="status" style="margin-top:12px"></div>
+    <div class="row2" style="margin-top:8px"><span></span><button class="btn" type="button" id="a-close">Close</button></div>
   </div>
 </dialog>
 
@@ -506,13 +514,13 @@ let mode = 'air';
 let STATUSES = AIR_STATUSES, LABEL = AIR_LABEL, TONE = AIR_TONE, GROUPS = AIR_GROUPS, FIELD_GROUPS = AIR_FIELDS;
 const COPY = {
   air: {title:'Airport pickups', icon:'plane', coll:'shipments', meta:'meta/sync', add:'Add shipment', q:'PO, AWB, vendor, driver…', list:'Today\'s list', unit:'shipment',
-    foot:'Rows fill in from the Outlook Airport folder at 9, 12, 3 and 6. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.',
+    foot:'Rows fill in from the Outlook Airport folder every 2 hours. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.',
     cols:['Status','PO · AWB','Vendor · product','Ready / released','Pickup','Deliver to','Driver']},
   farm: {title:'NRV pick ups', icon:'truck', coll:'pickups', meta:'meta/pickupSync', add:'Add pick up', q:'PO, load, place, driver…', list:'Today & tomorrow', unit:'pickup',
-    foot:'Rows fill in every 3 hours from Outlook emails with “Pick up” or “PU @” in the subject (Inbox, the Pick up folder and Sent Items). Dispatch replies like “dropped off in door 7 at Zenway” or “picked up by Moe” move a PO along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
+    foot:'Rows fill in every 2 hours from Outlook emails with “Pick up” or “PU @” in the subject (Inbox, the Pick up folder and Sent Items). Dispatch replies like “dropped off in door 7 at Zenway” or “picked up by Moe” move a PO along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
     cols:['Status','PO · load','Pickup from · product','Pickup day','Temp · container','At warehouse','Driver']},
   smp: {title:'Samples', icon:'box', coll:'deliveries', meta:'meta/deliverySync', add:'Add delivery', q:'Place, SO, item, person…', list:'Today & tomorrow', unit:'delivery',
-    foot:'Rows fill in from Outlook emails with “Sample”, “Samples” or “Sprinter” in the subject (Inbox and its folders), checked at 9, 12, 3 and 6. Replies like “will do”, “released” or “has been delivered” move a request along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
+    foot:'Rows fill in from Outlook emails with “Sample”, “Samples” or “Sprinter” in the subject (Inbox and its folders), checked every 2 hours. Replies like “will do”, “released” or “has been delivered” move a request along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
     cols:['Status','Deliver to · type','Items · email','Day','Asked by','Delivered','Driver']}
 };
 const C = () => COPY[mode];
@@ -869,10 +877,10 @@ function hero(all){
 function syncLine(){
   const el = $('sync');
   if (!meta || !meta.syncedAt) { el.className = 'sync off'; if (db) $('sync-t').textContent = 'Waiting for the first email sync'; return; }
-  const old = Date.now() - new Date(meta.syncedAt) > (mode === 'smp' ? 16 : mode === 'farm' ? 4 : 5) * 3600e3;
+  const old = Date.now() - new Date(meta.syncedAt) > 3 * 3600e3;
   el.className = 'sync' + (old ? ' stale' : '');
   $('sync-t').textContent = `Email sync ${fmtWhen(meta.syncedAt)}` + (mode === 'air' && meta.latestList?.subject ? ` · ${meta.latestList.subject}` : '');
-  el.title = (mode === 'smp' ? 'Updates from Outlook sample and sprinter emails at 9, 12, 3 and 6' : mode === 'farm' ? 'Updates from Outlook pickup emails every 3 hours' : 'Updates from the Outlook Airport folder at 9, 12, 3 and 6') + (old ? '. The last sync is older than expected.' : '');
+  el.title = (mode === 'smp' ? 'Updates from Outlook sample and sprinter emails every 2 hours' : mode === 'farm' ? 'Updates from Outlook pickup emails every 2 hours' : 'Updates from the Outlook Airport folder every 2 hours') + (old ? '. The last sync is older than expected.' : '');
 }
 
 /* ---------- saving ---------- */
@@ -1120,48 +1128,56 @@ render();
 }
 </script>
 <script type="module">
-/* ---------- Firebase: sign-in, access check, and the db the board uses ---------- */
+/* ---------- Firebase: shared-password sign-in, admin, and the db the board uses ---------- */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, doc, getDoc, getDocs, query, limit, onSnapshot, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updatePassword, signOut, setPersistence, inMemoryPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, doc, getDoc, onSnapshot, updateDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const FIREBASE_CONFIG = {apiKey:"AIzaSyBHf4cFvXe7CvVnvJzc1mUeJzxVZz2QEaw",authDomain:"pick-ups-90c69.firebaseapp.com",projectId:"pick-ups-90c69",storageBucket:"pick-ups-90c69.firebasestorage.app",messagingSenderId:"845930817486",appId:"1:845930817486:web:5bb40ed0cb738234d82d9f"};
+// Everyone signs in to one shared login; only the password is typed. The office PC has its own sync login.
+const TEAM = 'team@pick-ups-90c69.firebaseapp.com';
+const SYNC = 'sync@pick-ups-90c69.firebaseapp.com';
+const ADMIN = 'trajanayagam@nrvdistributors.com';
+
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app), fs = getFirestore(app);
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let creating = false, started = false;
+let adminMode = false, started = false;
 
 function gate(text, show){ $('gate').hidden = false; $('gate-p').textContent = text; $('gate-f').hidden = show !== 'form'; $('gate-wait').hidden = show !== 'wait'; }
 function msg(t, ok){ const m = $('gate-msg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok); }
-function setCreating(on){
-  creating = on;
-  $('g-go').textContent = on ? 'Create login' : 'Sign in';
-  $('g-mode').textContent = on ? 'Already have a login? Sign in' : 'New here? Create your login';
-  $('g-reset').hidden = on;
-  $('g-pw').autocomplete = on ? 'new-password' : 'current-password';
-  $('gate-p').textContent = on ? 'Use your work email and choose a password (8+ characters). We’ll email you a link to confirm it.' : 'Sign in with your work email.';
-  msg('');
+function setAdmin(on){
+  adminMode = on;
+  $('g-email-l').hidden = !on; $('g-email').required = on;
+  $('g-new').hidden = !on; $('g-reset').hidden = !on;
+  $('g-mode').textContent = on ? 'Back to the shared password' : 'Admin sign in';
+  $('g-go').textContent = on ? 'Sign in as admin' : 'Open the board';
+  $('gate-p').textContent = on ? 'Admin: sign in with your email and password.' : 'Enter the Pick Ups password.';
+  msg(''); (on ? $('g-email') : $('g-pw')).focus();
 }
-const why = e => ({'auth/invalid-credential':'Email or password is wrong.','auth/wrong-password':'Email or password is wrong.','auth/user-not-found':'No login for that email yet. Choose “Create your login”.',
-  'auth/email-already-in-use':'That email already has a login. Sign in instead.','auth/weak-password':'Choose a longer password (8+ characters).','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.',
-  'auth/invalid-email':'That email doesn’t look right.','auth/network-request-failed':'No connection. Check the internet and try again.'})[e?.code] || (e?.message || String(e));
+const why = e => ({'auth/invalid-credential':'That password isn’t right.','auth/wrong-password':'That password isn’t right.','auth/user-not-found':'That password isn’t right.',
+  'auth/email-already-in-use':'That login already exists. Sign in instead.','auth/weak-password':'Choose a longer password (8+ characters).','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.',
+  'auth/invalid-email':'That email doesn’t look right.','auth/network-request-failed':'No connection. Check the internet and try again.','auth/requires-recent-login':'Sign out and in again, then retry.'})[e?.code] || (e?.message || String(e));
 
-$('g-mode').addEventListener('click', () => setCreating(!creating));
+$('g-mode').addEventListener('click', () => setAdmin(!adminMode));
 $('gate-f').addEventListener('submit', async e => {
   e.preventDefault();
-  const email = $('g-email').value.trim().toLowerCase(), pw = $('g-pw').value;
+  const email = adminMode ? $('g-email').value.trim().toLowerCase() : TEAM;
   $('g-go').disabled = true; msg('');
-  try {
-    if (creating) { const c = await createUserWithEmailAndPassword(auth, email, pw); await sendEmailVerification(c.user); }
-    else await signInWithEmailAndPassword(auth, email, pw);
-  } catch (err) { msg(why(err)); }
+  try { await signInWithEmailAndPassword(auth, email, $('g-pw').value); }
+  catch (err) { msg(adminMode && err?.code === 'auth/invalid-credential' ? 'Email or password is wrong.' : why(err)); }
   $('g-go').disabled = false;
+});
+$('g-new').addEventListener('click', async () => {
+  const email = $('g-email').value.trim().toLowerCase(), pw = $('g-pw').value;
+  if (email !== ADMIN) { msg('Only ' + ADMIN + ' can be the admin.'); return; }
+  if (pw.length < 8) { msg('Type a password of 8+ characters first, then choose “Create the admin login”.'); $('g-pw').focus(); return; }
+  try { const c = await createUserWithEmailAndPassword(auth, email, pw); await sendEmailVerification(c.user); } catch (err) { msg(why(err)); }
 });
 $('g-reset').addEventListener('click', async () => {
   const email = $('g-email').value.trim();
-  if (!email) { msg('Type your email first, then choose “Forgot password”.'); $('g-email').focus(); return; }
-  try { await sendPasswordResetEmail(auth, email); msg('If that email has a login, a reset link is on its way.', true); } catch (err) { msg(why(err)); }
+  if (!email) { msg('Type your email first, then choose “Forgot admin password”.'); $('g-email').focus(); return; }
+  try { await sendPasswordResetEmail(auth, email); msg('A reset link is on its way to ' + email + '.', true); } catch (err) { msg(why(err)); }
 });
 $('w-again').addEventListener('click', async () => { if (!auth.currentUser) return; await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); check(auth.currentUser); });
 $('w-resend').addEventListener('click', async () => { try { await sendEmailVerification(auth.currentUser); $('wait-msg').textContent = 'Sent again. Check your inbox (and junk mail).'; } catch (err) { $('wait-msg').textContent = why(err); } });
@@ -1169,25 +1185,23 @@ $('w-out').addEventListener('click', () => signOut(auth));
 $('signout').addEventListener('click', () => signOut(auth).then(() => location.reload()));
 
 async function check(user){
-  if (!user) { gate('Sign in with your work email.', 'form'); setCreating(creating); return; }
-  try { await getDoc(doc(fs, 'meta/sync')); }
-  catch (err) {
-    if (err?.code !== 'permission-denied') { gate('Could not reach the board: ' + why(err), 'wait'); $('wait-msg').textContent = ''; return; }
-    if (!user.emailVerified) { gate('Confirm your email', 'wait'); $('wait-msg').classList.add('ok'); $('wait-msg').textContent = 'We sent a link to ' + user.email + '. Click it, then come back and choose “I’ve confirmed it”.'; $('w-resend').hidden = false; return; }
-    gate('Not on the list yet', 'wait'); $('wait-msg').classList.remove('ok');
-    $('wait-msg').textContent = user.email + ' can sign in, but isn’t on the Pick Ups list. Ask whoever runs the board to add it, then choose “I’ve confirmed it”.'; $('w-resend').hidden = true; return;
+  if (!user) { gate('', 'form'); setAdmin(adminMode); return; }
+  const isAdmin = user.email?.toLowerCase() === ADMIN;
+  if (isAdmin && !user.emailVerified) {
+    gate('Confirm your email', 'wait'); $('wait-msg').classList.add('ok');
+    $('wait-msg').textContent = 'We sent a link to ' + user.email + '. Click it, then come back and choose “I’ve confirmed it”.'; return;
   }
+  try { await getDoc(doc(fs, 'meta/sync')); }
+  catch (err) { gate(err?.code === 'permission-denied' ? 'This login can’t open the board.' : 'Could not reach the board: ' + why(err), 'wait'); $('wait-msg').textContent = ''; $('w-resend').hidden = true; return; }
   $('gate').hidden = true;
-  $('who').hidden = false; $('who-e').textContent = user.email;
-  // Only admins may list the people collection, so a successful read means "show People".
-  getDocs(query(collection(fs, 'staff'), limit(1))).then(() => { $('people-b').hidden = false; $('people-sep').hidden = false; }).catch(() => {});
+  $('who').hidden = false; $('who-e').textContent = isAdmin ? 'Admin' : 'Signed in';
+  $('people-b').hidden = !isAdmin; $('people-sep').hidden = !isAdmin;
   if (started) return; started = true;
-  const by = () => auth.currentUser?.email || '';
-  const wrapSnap = s => ({ exists: s.exists(), data: () => s.data() });
+  const by = () => auth.currentUser?.email === TEAM ? 'team' : (auth.currentUser?.email || '');
   window.__pickupsDb({
     collection: c => ({ onSnapshot: (ok, bad) => onSnapshot(collection(fs, c), s => ok({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }), bad) }),
     doc: p => { const r = doc(fs, p); return {
-      onSnapshot: (ok, bad) => onSnapshot(r, s => ok(wrapSnap(s)), bad),
+      onSnapshot: (ok, bad) => onSnapshot(r, s => ok({ exists: s.exists(), data: () => s.data() }), bad),
       update: patch => updateDoc(r, Object.assign({}, patch, { editedBy: by() })),
       set: v => setDoc(r, Object.assign({}, v, { editedBy: by() }))
     }; }
@@ -1195,30 +1209,29 @@ async function check(user){
 }
 onAuthStateChanged(auth, check);
 
-/* ---------- People (admins only) ---------- */
-const dlg = $('people');
-let unsubPeople = null;
-$('people-b').addEventListener('click', () => {
-  dlg.showModal();
-  if (unsubPeople) return;
-  unsubPeople = onSnapshot(collection(fs, 'staff'), s => {
-    const me = auth.currentUser?.email.toLowerCase();
-    $('plist').innerHTML = s.docs.map(d => d.id).sort().map(id => { const v = s.docs.find(x => x.id === id).data();
-      return `<li><span>${esc(id)}</span>${v.admin ? '<em>admin</em>' : ''}${v.sync ? '<em>email sync</em>' : ''}${id === me ? '' : `<button class="btn quiet" data-rm="${esc(id)}">Remove</button>`}</li>`; }).join('');
-  }, err => { $('plist').innerHTML = `<li>${esc(why(err))}</li>`; });
-});
-$('p-close').addEventListener('click', () => dlg.close());
-$('plist').addEventListener('click', async e => {
-  const id = e.target.closest('[data-rm]')?.dataset.rm; if (!id) return;
-  if (!confirm('Remove ' + id + ' from Pick Ups? They will no longer be able to open the board.')) return;
-  try { await deleteDoc(doc(fs, 'staff', id)); } catch (err) { alert(why(err)); }
-});
-$('p-add').addEventListener('submit', async e => {
-  e.preventDefault();
-  const id = $('p-email').value.trim().toLowerCase(); if (!id) return;
-  try { await setDoc(doc(fs, 'staff', id), { addedBy: auth.currentUser.email, addedAt: new Date().toISOString(), sync: $('p-sync').checked }); $('p-email').value = ''; $('p-sync').checked = false; }
-  catch (err) { alert(why(err)); }
-});
+/* ---------- Admin: set the shared and email-sync passwords ---------- */
+// Uses a second, throw-away Firebase session so the admin stays signed in.
+const side = getAuth(initializeApp(FIREBASE_CONFIG, 'side'));
+await setPersistence(side, inMemoryPersistence);
+const dlg = $('admin');
+function amsg(t, ok){ $('a-msg').textContent = t; $('a-msg').classList.toggle('ok', !!ok); }
+$('people-b').textContent = 'Admin';
+$('people-b').addEventListener('click', () => { amsg(''); $('a-team-hint').textContent = '(leave empty the first time)'; $('a-sync-hint').textContent = '(leave empty the first time)'; dlg.showModal(); });
+$('a-close').addEventListener('click', () => dlg.close());
+async function setLogin(email, oldPw, newPw, label){
+  try {
+    if (!oldPw) await createUserWithEmailAndPassword(side, email, newPw);
+    else { const c = await signInWithEmailAndPassword(side, email, oldPw); await updatePassword(c.user, newPw); }
+    await signOut(side);
+    amsg(label + ' set.', true);
+    return true;
+  } catch (err) {
+    amsg(err?.code === 'auth/email-already-in-use' ? label + ' already exists: type the current one in the first box.' : label + ': ' + why(err));
+    return false;
+  }
+}
+$('a-team').addEventListener('submit', async e => { e.preventDefault(); if (await setLogin(TEAM, $('a-team-old').value, $('a-team-new').value, 'Shared password')) { $('a-team-old').value = $('a-team-new').value = ''; } });
+$('a-sync').addEventListener('submit', async e => { e.preventDefault(); if (await setLogin(SYNC, $('a-sync-old').value, $('a-sync-new').value, 'Email-sync password')) { $('a-sync-old').value = $('a-sync-new').value = ''; } });
 </script>
 </body>
 </html>
