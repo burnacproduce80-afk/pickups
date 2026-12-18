@@ -396,13 +396,15 @@ dialog.drawer.in::backdrop{opacity:1}
     <p id="gate-p">Loading…</p>
     <form id="gate-f" hidden>
       <label id="g-email-l" hidden>Admin email<input id="g-email" type="email" autocomplete="username"></label>
-      <label>Password<input id="g-pw" type="password" autocomplete="current-password" required></label>
+      <label id="g-link-l" hidden>Link from the reset email (paste it here)<input id="g-link" type="url" autocomplete="off" placeholder="https://…"></label>
+      <label><span id="g-pw-t">Password</span><input id="g-pw" type="password" autocomplete="current-password" required></label>
       <div class="gate-msg" id="gate-msg" role="status"></div>
       <button class="btn primary" id="g-go" type="submit">Open the board</button>
       <div class="row2"><button type="button" class="linkbtn" id="g-mode">Admin sign in</button><button type="button" class="linkbtn" id="g-new" hidden>First time? Create the admin login</button><button type="button" class="linkbtn" id="g-reset" hidden>Forgot admin password</button></div>
     </form>
     <div id="gate-wait" hidden>
       <div class="gate-msg" id="wait-msg" role="status"></div>
+      <label id="w-link-l">If the link in the email shows an error, copy it (right-click the link, Copy link) and paste it here<input id="w-link" type="url" autocomplete="off" placeholder="https://…"></label>
       <div class="row2"><button class="btn primary" type="button" id="w-again">I’ve confirmed it</button><button type="button" class="linkbtn" id="w-resend">Send the email again</button><button type="button" class="linkbtn" id="w-out">Back</button></div>
     </div>
   </div>
@@ -1131,7 +1133,7 @@ render();
 <script type="module">
 /* ---------- Firebase: shared-password sign-in, admin, and the db the board uses ---------- */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updatePassword, signOut, setPersistence, inMemoryPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updatePassword, signOut, setPersistence, inMemoryPersistence, applyActionCode, confirmPasswordReset } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, onSnapshot, updateDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const FIREBASE_CONFIG = {apiKey:"AIzaSyBHf4cFvXe7CvVnvJzc1mUeJzxVZz2QEaw",authDomain:"pick-ups-90c69.firebaseapp.com",projectId:"pick-ups-90c69",storageBucket:"pick-ups-90c69.firebasestorage.app",messagingSenderId:"845930817486",appId:"1:845930817486:web:5bb40ed0cb738234d82d9f"};
@@ -1160,9 +1162,25 @@ const why = e => ({'auth/invalid-credential':'That password isn’t right.','aut
   'auth/email-already-in-use':'That login already exists. Sign in instead.','auth/weak-password':'Choose a longer password (8+ characters).','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.',
   'auth/invalid-email':'That email doesn’t look right.','auth/network-request-failed':'No connection. Check the internet and try again.','auth/requires-recent-login':'Sign out and in again, then retry.'})[e?.code] || (e?.message || String(e));
 
+// Firebase's own link page can fail (mail scanners, Safe Links); the board handles the email links itself.
+function linkCode(text){
+  try {
+    let u = new URL(String(text || '').trim());
+    for (let i = 0; i < 4; i++) { const inner = u.searchParams.get('url') || u.searchParams.get('link') || u.searchParams.get('continueUrl'); if (u.searchParams.get('oobCode') || !inner) break; u = new URL(inner); }
+    const code = u.searchParams.get('oobCode'); return code ? { code, mode: u.searchParams.get('mode') || '' } : null;
+  } catch { return null; }
+}
+function showReset(on){ $('g-link-l').hidden = !on; $('g-pw-t').textContent = on ? 'New admin password (8+ characters)' : 'Password'; $('g-go').textContent = on ? 'Set new password' : (adminMode ? 'Sign in as admin' : 'Open the board'); }
 $('g-mode').addEventListener('click', () => setAdmin(!adminMode));
 $('gate-f').addEventListener('submit', async e => {
   e.preventDefault();
+  if (!$('g-link-l').hidden) {
+    const l = linkCode($('g-link').value);
+    if (!l) { msg('Paste the whole link from the reset email.'); return; }
+    try { await confirmPasswordReset(auth, l.code, $('g-pw').value); showReset(false); $('g-link').value = ''; $('g-pw').value = ''; msg('Password changed. Sign in with it now.', true); }
+    catch (err) { msg(err?.code === 'auth/invalid-action-code' || err?.code === 'auth/expired-action-code' ? 'That link has expired or was used. Choose “Forgot admin password” again.' : why(err)); }
+    return;
+  }
   const email = adminMode ? $('g-email').value.trim().toLowerCase() : TEAM;
   $('g-go').disabled = true; msg('');
   try { await signInWithEmailAndPassword(auth, email, $('g-pw').value); }
@@ -1178,9 +1196,18 @@ $('g-new').addEventListener('click', async () => {
 $('g-reset').addEventListener('click', async () => {
   const email = $('g-email').value.trim();
   if (!email) { msg('Type your email first, then choose “Forgot admin password”.'); $('g-email').focus(); return; }
-  try { await sendPasswordResetEmail(auth, email); msg('A reset link is on its way to ' + email + '.', true); } catch (err) { msg(why(err)); }
+  try { await sendPasswordResetEmail(auth, email); msg('A reset link is on its way to ' + email + '. Copy the link from that email, paste it below and choose a new password.', true); showReset(true); } catch (err) { msg(why(err)); }
 });
-$('w-again').addEventListener('click', async () => { if (!auth.currentUser) return; await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); check(auth.currentUser); });
+$('w-again').addEventListener('click', async () => {
+  if (!auth.currentUser) return;
+  const raw = $('w-link').value.trim();
+  if (raw) {
+    const l = linkCode(raw);
+    if (!l) { $('wait-msg').textContent = 'That doesn’t look like the link from the email. Copy the whole link and paste it again.'; return; }
+    try { await applyActionCode(auth, l.code); $('w-link').value = ''; }
+    catch (err) { $('wait-msg').textContent = err?.code === 'auth/invalid-action-code' || err?.code === 'auth/expired-action-code' ? 'That link has expired or was already used. Choose “Send the email again” and paste the new one.' : why(err); return; }
+  }
+  await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); check(auth.currentUser); });
 $('w-resend').addEventListener('click', async () => { try { await sendEmailVerification(auth.currentUser); $('wait-msg').textContent = 'Sent again. Check your inbox (and junk mail).'; } catch (err) { $('wait-msg').textContent = why(err); } });
 $('w-out').addEventListener('click', () => signOut(auth));
 $('signout').addEventListener('click', () => signOut(auth).then(() => location.reload()));
@@ -1207,6 +1234,15 @@ async function check(user){
       set: v => setDoc(r, Object.assign({}, v, { editedBy: by() }))
     }; }
   });
+}
+{
+  const l = linkCode(location.href);
+  if (l) {
+    history.replaceState(null, '', location.pathname);
+    if (l.mode === 'verifyEmail') applyActionCode(auth, l.code).then(() => auth.currentUser && auth.currentUser.reload().then(() => auth.currentUser.getIdToken(true)).then(() => check(auth.currentUser)))
+      .catch(err => console.warn('email link', err?.code));
+    else if (l.mode === 'resetPassword') setTimeout(() => { setAdmin(true); showReset(true); $('g-link').value = 'https://x/?mode=resetPassword&oobCode=' + encodeURIComponent(l.code); $('g-pw').focus(); }, 0);
+  }
 }
 onAuthStateChanged(auth, check);
 
