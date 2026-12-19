@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pick Ups</title>
+<title>NRV Dash</title>
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
@@ -408,7 +408,7 @@ dialog.drawer.in::backdrop{opacity:1}
 
 <div class="page">
   <header class="top">
-    <div class="brand"><svg class="i" id="brand-i"><use href="#i-plane"/></svg><h1 id="brand-t">Pick Ups</h1></div>
+    <div class="brand"><svg class="i" id="brand-i"><use href="#i-plane"/></svg><h1 id="brand-t">NRV Dash</h1></div>
     <nav class="seg modes" id="modes" aria-label="Board">
       <button data-m="act" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="lg">Needs action</span><span class="sm">Action</span><span class="cnt" id="cnt-act"></span></button>
       <button data-m="air" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-plane"/></svg>Airport<span class="cnt" id="cnt-air"></span></button>
@@ -466,7 +466,7 @@ dialog.drawer.in::backdrop{opacity:1}
 
 <div class="gate" id="gate">
   <div class="gate-card">
-    <h1><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg>Pick Ups</h1>
+    <h1><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg>NRV Dash</h1>
     <p id="gate-p">Loading…</p>
     <form id="gate-f" hidden>
       <label id="g-email-l" hidden>Admin email<input id="g-email" type="email" autocomplete="username"></label>
@@ -1442,7 +1442,7 @@ function setMode(m, quiet){
   if (m !== 'act') setCtx(m);
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === m);
   $('brand-i').innerHTML = `<use href="#i-${K.icon}"/>`;
-  document.title = 'Pick Ups – ' + K.title;
+  document.title = 'NRV Dash – ' + K.title;
   $('seg-list').textContent = K.list;
   $('q').placeholder = K.q;
   $('add-t').textContent = K.add; $('add').title = K.add;
@@ -1538,7 +1538,7 @@ function setAdmin(on){
   $('g-new').hidden = !on; $('g-reset').hidden = !on;
   $('g-mode').textContent = on ? 'Back to the shared password' : 'Admin sign in';
   $('g-go').textContent = on ? 'Sign in as admin' : 'Open the board';
-  $('gate-p').textContent = on ? 'Admin: sign in with your email and password.' : 'Enter the Pick Ups password.';
+  $('gate-p').textContent = on ? 'Admin: sign in with your email and password.' : 'Enter the NRV Dash password.';
   msg(''); (on ? $('g-email') : $('g-pw')).focus();
 }
 const why = e => ({'auth/invalid-credential':'That password isn’t right.','auth/wrong-password':'That password isn’t right.','auth/user-not-found':'That password isn’t right.',
