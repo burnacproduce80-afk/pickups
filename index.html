@@ -49,7 +49,7 @@ try { const t = localStorage.getItem('ap-theme'); if (t === 'light' || t === 'da
 :root[data-theme=dark]{color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
 *{min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
 body{margin:0;background:var(--canvas);color:var(--ink);font:400 15px/1.55 var(--f-body);overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -61,8 +61,10 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 
 /* ---------- top bar ---------- */
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px 24px;padding:24px 0 16px;border-bottom:1px solid var(--line)}
-.top .sync{justify-self:end;text-align:right}
-.topr{justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.top .sync{justify-self:end;text-align:right;max-width:100%;min-width:0}
+/* Nothing above the list may move when you switch boards: one-line sync text, fixed hero height, search box first. */
+#sync-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topr{justify-self:stretch;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
 .who{font-size:12.5px;color:var(--ink-3)}
 .who button,.linkbtn{appearance:none;border:0;background:none;padding:0;color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12.5px}
 .linkbtn{font-size:13.5px}
@@ -121,7 +123,15 @@ h1{margin:0;font:600 22px/1.1 var(--f-display);letter-spacing:-.01em}
 .kpi:hover span{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .kpi:active{opacity:.6}
 
+@media (min-width:721px){
+  .hero{min-height:190px;box-sizing:border-box}
+  .hero-copy{min-width:0}
+  .hero-label{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hero-sub{min-height:1.55em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+
 /* ---------- toolbar ---------- */
+.toolbar .search{order:-1}
 .toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;background:var(--canvas);border-bottom:1px solid var(--line)}
 .seg{display:inline-flex;padding:3px;gap:2px;background:var(--surface-2);border-radius:8px}
 .seg button{height:34px;padding:0 14px;border:0;border-radius:6px;background:transparent;color:var(--ink-2);font-weight:500;font-size:14px;cursor:pointer;transition:background-color var(--fast) var(--ease),color var(--fast) var(--ease),transform var(--fast) var(--ease)}
@@ -347,19 +357,20 @@ dialog.drawer.in::backdrop{opacity:1}
 #toast.on{pointer-events:auto;opacity:1;transform:translate(-50%,0)}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .enter{animation:rise var(--slow) var(--ease) both;animation-delay:calc(var(--i,0) * 28ms)}
-.fade{animation:rise 300ms var(--ease) both}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+.fade{animation:appear 160ms var(--ease) both}
 
 @media (max-width:720px){
   .page{padding:0 12px 64px}
   .top{padding:12px 0 10px}
   .hero{grid-template-columns:1fr;gap:12px;padding:14px 0 12px}
-  .hero-main{align-items:center;gap:14px}
+  .hero-main{align-items:center;gap:14px;height:66px}
   .big{font-size:52px}
   .eyebrow{display:none}
-  .hero-copy{padding:0}
+  .hero-copy{padding:0;max-height:66px;overflow:hidden}
   .hero-label{font-size:18px}
   .hero-sub{margin-top:2px;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);min-height:75px;align-content:start}
   .kpis:has(li:nth-child(5)){grid-template-columns:repeat(5,1fr)}
   .kpi{padding:4px 8px;align-content:start}
   .kpi b{font-size:20px}
@@ -382,7 +393,7 @@ dialog.drawer.in::backdrop{opacity:1}
   .term a{min-height:40px;display:inline-flex;align-items:center}
   .toolbar .btn.primary{margin-left:auto;width:40px;padding:0}
   .toolbar .btn.primary #add-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .search{max-width:none;order:3;flex-basis:100%}
+  .search{max-width:none;flex-basis:100%}
   .dw-h,.dw-b,.dw-f{padding-left:16px;padding-right:16px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -1241,7 +1252,7 @@ function syncLine(){
   const old = Date.now() - new Date(meta.syncedAt) > 90 * 60000;
   el.className = 'sync' + (old ? ' stale' : '');
   $('sync-t').textContent = `${screen === 'trl' ? 'Checked' : 'Email sync'} ${fmtWhen(meta.syncedAt)}` + (screen === 'trl' && meta.sheet?.asOf ? ` · Inventory up to ${meta.sheet.asOf}` : '') + (screen === 'air' && meta.latestList?.subject ? ` · ${meta.latestList.subject}` : '');
-  el.title = (screen === 'act' ? 'Updates from Outlook every 30 minutes' : mode === 'trl' ? 'Trailer inventory and yard lists, checked every 30 minutes' : mode === 'smp' ? 'Updates from Outlook sample and sprinter emails every 30 minutes' : mode === 'farm' ? 'Updates from Outlook pickup emails every 30 minutes' : 'Updates from the Outlook Airport folder every 30 minutes') + (old ? '. The last sync is older than expected.' : '');
+  el.title = $('sync-t').textContent + '. ' + (screen === 'act' ? 'Updates from Outlook every 30 minutes' : mode === 'trl' ? 'Trailer inventory and yard lists, checked every 30 minutes' : mode === 'smp' ? 'Updates from Outlook sample and sprinter emails every 30 minutes' : mode === 'farm' ? 'Updates from Outlook pickup emails every 30 minutes' : 'Updates from the Outlook Airport folder every 30 minutes') + (old ? '. The last sync is older than expected.' : '');
 }
 
 /* ---------- saving ---------- */
