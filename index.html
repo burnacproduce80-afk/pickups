@@ -597,10 +597,13 @@ const TRL_STATUSES = ['Sitting','Asked LCL','Driver assigned','Back'];
 const TRL_LABEL = {'Sitting':'Sitting','Asked LCL':'Asked LCL','Driver assigned':'Driver assigned','Back':'Back or moved'};
 const TRL_TONE = {'Sitting':'neutral','Asked LCL':'info','Driver assigned':'info','Back':'ok'};
 const ourYard = d => d.kind === 'Our yard';
+const atMarket = d => d.kind === 'Market';      // Market, Rite Pak and Provincial: ours to send a driver for, nobody to ask
+const toGet = d => (d.status || 'Sitting') === 'Sitting' && !ourYard(d);
 const TRL_GROUPS = [
-  {g:'ready', title:'LCL trailers to get back', note:'Sitting more than 2 days, and nobody has asked for them yet.', when: d => (d.status || 'Sitting') === 'Sitting' && !ourYard(d)},
+  {g:'ready', title:'LCL trailers to get back', note:'Sitting more than 2 days, and nobody has asked for them yet.', when: d => toGet(d) && !atMarket(d)},
+  {g:'mkt', title:'Sitting at Market or Provincial', note:'More than 2 days at the Market, Rite Pak or Provincial.', when: d => toGet(d) && atMarket(d)},
   {g:'out', title:'Being worked on', note:'LCL was asked, or a driver is assigned.', st:['Asked LCL','Driver assigned']},
-  {g:'yard', title:'In our own yards', note:'Kelfield, Zenway, Provincial and Market.', when: d => (d.status || 'Sitting') === 'Sitting' && ourYard(d)},
+  {g:'yard', title:'In our own yards', note:'Kelfield and Zenway.', when: d => (d.status || 'Sitting') === 'Sitting' && ourYard(d)},
   {g:'done', title:'Back or moved', note:'The last 14 days.', when: d => d.status === 'Back' && (!d.backAt || Date.now() - new Date(d.backAt) < 14 * 864e5), fold:true}
 ];
 const TRL_FIELDS = [
@@ -620,7 +623,7 @@ let screen = 'act';    // what is on screen: 'act' (needs action) or a board
 let STATUSES = AIR_STATUSES, LABEL = AIR_LABEL, TONE = AIR_TONE, GROUPS = AIR_GROUPS, FIELD_GROUPS = AIR_FIELDS;
 const COPY = {
   act: {title:'Needs action', icon:'bell', q:'PO, AWB, trailer, place…', list:'', add:'',
-    foot:'Everything on the Airport, NRV, Samples and Trailers boards that needs someone to act, most urgent first. Trailers are listed when they sit at LCL more than 2 days and nobody has asked for them. A row turns red when a release or request has waited 2 hours, a terminal closes within 2 hours, an appointment is within 2 hours, or the day has passed. Email news still moves a load forward after you use a button here.'},
+    foot:'Everything on the Airport, NRV, Samples and Trailers boards that needs someone to act, most urgent first. Trailers are listed when they sit at LCL, the Market, Rite Pak or Provincial more than 2 days and nobody is on it. A row turns red when a release or request has waited 2 hours, a terminal closes within 2 hours, an appointment is within 2 hours, or the day has passed. Email news still moves a load forward after you use a button here.'},
   air: {title:'Airport pickups', icon:'plane', coll:'shipments', meta:'meta/sync', add:'Add shipment', q:'PO, AWB, vendor, driver…', list:'Today\'s list', unit:'shipment',
     foot:'Rows fill in from the Outlook Airport folder every 30 minutes. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.',
     cols:['Status','PO · AWB','Vendor · product','Ready / released','Pickup','Deliver to','Driver']},
@@ -631,7 +634,7 @@ const COPY = {
     foot:'Rows fill in from Outlook emails with “Sample”, “Samples” or “Sprinter” in the subject (Inbox and its folders), checked every 30 minutes. Replies like “will do”, “released” or “has been delivered” move a request along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
     cols:['Status','Deliver to · type','Items · email','Day','Asked by','Delivered','Driver']},
   trl: {title:'Trailers', icon:'trailer', coll:'trailers', meta:'meta/trailerSync', add:'', q:'Trailer, location, driver…', list:'', unit:'trailer',
-    foot:'Trailers with the same location in their last 5 entries on the trailer inventory, plus the ones the Loblaws yard lists show for more than 2 days. Checked every 30 minutes. A trailer moves to “Back or moved” when the inventory, the yard lists or an email shows it left. Storage is left out.',
+    foot:'Trailers with the same location in their last 5 entries on the trailer inventory, plus the ones at LCL (Loblaws yard lists) or at the Market, Rite Pak or Provincial (inventory and dock emails) for more than 2 days. Checked every 30 minutes. A trailer moves to “Back or moved” when the inventory, the yard lists or an email shows it left. Storage is left out.',
     cols:['Status','Trailer','Location','Sitting for','Last seen on','Where it is now','Driver']}
 };
 const C = () => COPY[mode];
@@ -809,7 +812,7 @@ const sitFor = d => { const n = +d.days || 0; return n + (/^before/i.test(d.sinc
 function trlRowHtml(d, i){
   const back = d.status === 'Back';
   const now = back ? `<span>${esc(d.movedTo || 'Back')}</span>${d.proof ? `<span class="sub" title="${esc(d.proof)}">${esc(d.proof.length > 60 ? d.proof.slice(0, 58) + '…' : d.proof)}</span>` : ''}`
-    : d.askedAt ? `<span class="sub">LCL asked ${esc(d.askedAt)}</span>` : '<span class="none">—</span>';
+    : d.askedAt ? `<span class="sub">LCL asked ${esc(d.askedAt)}</span>` : atMarket(d) && d.proof ? `<span class="sub" title="${esc(d.proof)}">${esc(d.proof)}</span>` : '<span class="none">—</span>';
   return `<div class="row${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
     <div class="c-st">${statusChip(d, 'Status for trailer ' + (d.trailer || d.unit))}</div>
     <div class="cell c-awb"><button class="awb" data-open aria-label="Open trailer ${esc(d.trailer || d.unit)}"><span>${esc(d.trailer || d.unit)}</span></button></div>
@@ -861,7 +864,7 @@ const atTime = (day, t) => new Date(day.getFullYear(), day.getMonth(), day.getDa
 const stOf = (m, d) => d.status || (m === 'trl' ? 'Sitting' : m === 'smp' ? 'Requested' : m === 'farm' ? 'Scheduled' : 'Not ready yet');
 // null = nothing to do. k: late | need | trl | check | old; t: why; s: sort (soonest deadline first, then longest wait)
 function urgent(m, d){
-  // LCL trailers nobody has asked for yet, longest first. Our own yards stay on the Trailers tab.
+  // Trailers at LCL, Market or Provincial that nobody is on yet, longest first. Our own yards stay on the Trailers tab.
   if (m === 'trl') return stOf(m, d) === 'Sitting' && !ourYard(d) ? {k:'trl', t: d.days ? `Sitting ${sitFor(d)}` : 'Sitting more than 2 days', s: -(+d.days || 0)} : null;
   const now = Date.now(), st = stOf(m, d);
   const late = (t, s) => ({k:'late', t, s}), need = (t, s = 0) => ({k:'need', t, s}), old = t => ({k:'old', t, s: 0});
@@ -950,7 +953,7 @@ function drvCell(d){
 function actCell(d){ // a board row's next step
   const st = stOf(mode, d), u = urgent(mode, d);
   let b = '';
-  if (mode === 'trl') b = st === 'Back' || ourYard(d) ? '' : (st === 'Sitting' ? qbtn('asked', 'Asked LCL') : '') + qbtn('back', 'Back');
+  if (mode === 'trl') b = st === 'Back' || ourYard(d) ? '' : (st === 'Sitting' && !atMarket(d) ? qbtn('asked', 'Asked LCL') : '') + qbtn('back', 'Back');
   else if (u && u.k === 'old') b = `<span class="why">${esc(u.t)}</span>` + qbtn('yes', 'Yes') + qbtn('no', 'No');
   else if (mode === 'air') b = ['Ready - not picked up','Driver dispatched','Driver at airport'].includes(st) ? qbtn('picked', 'Picked up') : st === 'Picked up' && blank(d.deliveredTo) ? qbtn('arrived', 'Arrived') : '';
   else if (mode === 'farm') b = st === 'Picked up - on the way' ? qbtn('arrived', 'Arrived') : st === 'Driver assigned' || (st === 'Scheduled' && dueNow(d)) ? qbtn('picked', 'Picked up') : '';
@@ -983,12 +986,12 @@ function quick(q, m, id){
 const ACT_ROW = {
   late: {title:'Late', note:'Waited 2 hours, closing or due within 2 hours, or the day has passed.'},
   need: {title:'Needs a driver or a reply', note:'Due today, with time left.'},
-  trl: {title:'Trailers to get back', note:'At LCL more than 2 days, and nobody has asked for them yet.'},
+  trl: {title:'Trailers to get back', note:'At LCL, the Market, Rite Pak or Provincial more than 2 days, and nobody is on it yet.'},
   check: {title:'Check', note:'Something is wrong with these. Sort it out, then set what happened.'},
   old: {title:'Did these arrive?', note:'The day has gone by and no email confirmed it. Answer once and the row leaves this list.'}
 };
 function actRow({m, d, u}){
-  const b = m === 'trl' ? qbtn('asked', 'Asked LCL', 1) + qbtn('assign', 'Assign driver') + qbtn('back', 'Back')
+  const b = m === 'trl' ? (atMarket(d) ? '' : qbtn('asked', 'Asked LCL', 1)) + qbtn('assign', 'Assign driver', atMarket(d)) + qbtn('back', 'Back')
     : u.k === 'old' ? qbtn('yes', m === 'air' ? 'Yes, picked up' : m === 'smp' ? 'Yes, delivered' : 'Yes, arrived', 1) + qbtn('no', 'No') + qbtn('cancel', 'Cancelled')
     : qbtn('assign', blank(d.driverName) ? 'Assign driver' : 'Change driver', blank(d.driverName)) + qbtn('picked', m === 'smp' ? 'Out for delivery' : 'Picked up') + qbtn('arrived', m === 'smp' ? 'Delivered' : 'Arrived') + (u.k === 'check' ? qbtn('cancel', 'Cancelled') : '');
   const where = m === 'trl' ? d.location : m === 'air' ? [d.vendor, d.pickupLocation && 'at ' + d.pickupLocation].filter(Boolean).join(' ') : m === 'farm' ? d.place : (d.items ? prod(d.items) : d.kind);
@@ -1016,7 +1019,7 @@ function renderAct(){
     const rows = vis.filter(x => x.u.k === k); if (!rows.length) continue;
     html += `<section class="grp" data-g="${k}" id="g-${k}"><header class="grp-h"><h2>${ACT_ROW[k].title}</h2><span class="count">${rows.length}</span><p>${ACT_ROW[k].note}</p></header><div class="rows">${rows.map(actRow).join('')}</div></section>`;
   }
-  $('list').innerHTML = html || `<div class="empty"><b>${!ready ? 'Loading the boards…' : q ? `Nothing here matches “${esc(q)}”` : 'Nothing needs action'}</b>${!ready ? '' : q ? 'Loads and trailers that need no action are on their own boards.' : 'Every load due today is covered, and no LCL trailer is waiting.'}</div>`;
+  $('list').innerHTML = html || `<div class="empty"><b>${!ready ? 'Loading the boards…' : q ? `Nothing here matches “${esc(q)}”` : 'Nothing needs action'}</b>${!ready ? '' : q ? 'Loads and trailers that need no action are on their own boards.' : 'Every load due today is covered, and no trailer is waiting to be brought back.'}</div>`;
   focusBack(back);
   const n = k => all.filter(x => x.u.k === k).length, late = n('late'), trl = n('trl'), tot = late + n('need') + n('check') + trl;
   const big = $('h-n'); big.textContent = ready ? tot : '–';
@@ -1148,8 +1151,8 @@ function sideInfo(){
   const a = [...store.air.values()].filter(d => d.status === 'Ready - not picked up').length;
   const f = [...store.farm.values()].filter(FARM_GROUPS[0].when).length;
   const s = [...store.smp.values()].filter(SMP_GROUPS[0].when).length;
-  const tr = [...store.trl.values()].filter(TRL_GROUPS[0].when).length;
-  for (const [id, n, ok, l] of [['cnt-air', a, loaded.air, 'released at the airport, no driver'], ['cnt-farm', f, loaded.farm, 'due, no driver yet'], ['cnt-smp', s, loaded.smp, 'waiting on dispatch'], ['cnt-trl', tr, loaded.trl, 'LCL trailers to get back']]) {
+  const tr = [...store.trl.values()].filter(toGet).length;
+  for (const [id, n, ok, l] of [['cnt-air', a, loaded.air, 'released at the airport, no driver'], ['cnt-farm', f, loaded.farm, 'due, no driver yet'], ['cnt-smp', s, loaded.smp, 'waiting on dispatch'], ['cnt-trl', tr, loaded.trl, 'trailers to get back']]) {
     const el = $(id); el.textContent = ok ? n : ''; el.classList.toggle('hot', n > 0); el.title = n + ' ' + l;
   }
 }
@@ -1197,10 +1200,10 @@ function smpHero(all){
 }
 function trlHero(all){
   const by = g => all.filter(d => { const G = TRL_GROUPS.find(x => x.g === g); return G.when ? G.when(d) : G.st.includes(d.status); });
-  const chase = by('ready').sort(sortRows), n = $('h-n');
+  const chase = [...by('ready'), ...by('mkt')].sort(sortRows), n = $('h-n');
   n.textContent = db ? chase.length : '–';
   n.classList.toggle('zero', loaded.trl && chase.length === 0);
-  $('hero-label').textContent = loaded.trl && chase.length === 0 ? 'No LCL trailers left to chase' : chase.length === 1 ? 'LCL trailer sitting more than 2 days' : 'LCL trailers sitting more than 2 days';
+  $('hero-label').textContent = loaded.trl && chase.length === 0 ? 'No trailers left to get back' : chase.length === 1 ? 'Trailer sitting more than 2 days' : 'Trailers sitting more than 2 days';
   $('h-sub').innerHTML = chase[0] ? `Longest: <span class="mono">${esc(chase[0].trailer)}</span> at ${esc(chase[0].location)}, ${esc(sitFor(chase[0]))}` : '';
   const K = [['out', by('out').length, 'Being worked on'], ['yard', by('yard').length, 'In our yards'], ['diff', (metas.trl?.sheet?.mismatches || []).length, 'Inventory to check'], ['done', by('done').length, 'Back · 14 days']];
   $('kpis').innerHTML = K.map(([g, v, l]) => `<li><button class="kpi" data-g="${g}"><b>${db ? v : '–'}</b><span>${esc(l)}</span></button></li>`).join('');
