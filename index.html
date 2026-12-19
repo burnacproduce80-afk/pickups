@@ -360,6 +360,7 @@ dialog.drawer.in::backdrop{opacity:1}
   .hero-label{font-size:18px}
   .hero-sub{margin-top:2px;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr)}
+  .kpis:has(li:nth-child(5)){grid-template-columns:repeat(5,1fr)}
   .kpi{padding:4px 8px;align-content:start}
   .kpi b{font-size:20px}
   .kpi span{white-space:normal;font-size:12px;line-height:1.25}
@@ -618,8 +619,8 @@ let mode = 'air';      // which board's rules and rows are in use
 let screen = 'act';    // what is on screen: 'act' (needs action) or a board
 let STATUSES = AIR_STATUSES, LABEL = AIR_LABEL, TONE = AIR_TONE, GROUPS = AIR_GROUPS, FIELD_GROUPS = AIR_FIELDS;
 const COPY = {
-  act: {title:'Needs action', icon:'bell', q:'PO, AWB, place, driver…', list:'', add:'',
-    foot:'Everything on the Airport, NRV and Samples boards that needs someone to act, most urgent first. A row turns red when a release or request has waited 2 hours, a terminal closes within 2 hours, an appointment is within 2 hours, or the day has passed. Email news still moves a load forward after you use a button here.'},
+  act: {title:'Needs action', icon:'bell', q:'PO, AWB, trailer, place…', list:'', add:'',
+    foot:'Everything on the Airport, NRV, Samples and Trailers boards that needs someone to act, most urgent first. Trailers are listed when they sit at LCL more than 2 days and nobody has asked for them. A row turns red when a release or request has waited 2 hours, a terminal closes within 2 hours, an appointment is within 2 hours, or the day has passed. Email news still moves a load forward after you use a button here.'},
   air: {title:'Airport pickups', icon:'plane', coll:'shipments', meta:'meta/sync', add:'Add shipment', q:'PO, AWB, vendor, driver…', list:'Today\'s list', unit:'shipment',
     foot:'Rows fill in from the Outlook Airport folder every 30 minutes. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.',
     cols:['Status','PO · AWB','Vendor · product','Ready / released','Pickup','Deliver to','Driver']},
@@ -858,9 +859,10 @@ function rowHtml(d, i){
 const LATE = 2 * 3600e3;   // 2 hours: waiting since release or request, or time left before closing or an appointment
 const atTime = (day, t) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), t[0], t[1]);
 const stOf = (m, d) => d.status || (m === 'trl' ? 'Sitting' : m === 'smp' ? 'Requested' : m === 'farm' ? 'Scheduled' : 'Not ready yet');
-// null = nothing to do. k: late | need | check | old; t: why; s: sort (soonest deadline first, then longest wait)
+// null = nothing to do. k: late | need | trl | check | old; t: why; s: sort (soonest deadline first, then longest wait)
 function urgent(m, d){
-  if (m === 'trl') return null;          // trailers have their own tab and count
+  // LCL trailers nobody has asked for yet, longest first. Our own yards stay on the Trailers tab.
+  if (m === 'trl') return stOf(m, d) === 'Sitting' && !ourYard(d) ? {k:'trl', t: d.days ? `Sitting ${sitFor(d)}` : 'Sitting more than 2 days', s: -(+d.days || 0)} : null;
   const now = Date.now(), st = stOf(m, d);
   const late = (t, s) => ({k:'late', t, s}), need = (t, s = 0) => ({k:'need', t, s}), old = t => ({k:'old', t, s: 0});
   const byHand = d.manual && d.manual.status === 'quick';
@@ -911,7 +913,7 @@ const whyHtml = d => { const u = urgent(mode, d); return u && u.k === 'late' ? `
 function withCtx(m, f){ const o = mode; setCtx(m); try { return f(); } finally { setCtx(o); } }
 function actItems(){
   const out = [];
-  for (const m of ['air', 'farm', 'smp']) for (const d of store[m].values()) { const u = urgent(m, d); if (u) out.push({m, d, u}); }
+  for (const m of ['air', 'farm', 'smp', 'trl']) for (const d of store[m].values()) { const u = urgent(m, d); if (u) out.push({m, d, u}); }
   return out.sort((a, b) => a.u.s - b.u.s || String(a.d.pickupDate || a.d.dueDate || '').localeCompare(String(b.d.pickupDate || b.d.dueDate || '')) || String(a.d.po || '').localeCompare(String(b.d.po || '')));
 }
 
@@ -981,15 +983,17 @@ function quick(q, m, id){
 const ACT_ROW = {
   late: {title:'Late', note:'Waited 2 hours, closing or due within 2 hours, or the day has passed.'},
   need: {title:'Needs a driver or a reply', note:'Due today, with time left.'},
+  trl: {title:'Trailers to get back', note:'At LCL more than 2 days, and nobody has asked for them yet.'},
   check: {title:'Check', note:'Something is wrong with these. Sort it out, then set what happened.'},
   old: {title:'Did these arrive?', note:'The day has gone by and no email confirmed it. Answer once and the row leaves this list.'}
 };
 function actRow({m, d, u}){
-  const b = u.k === 'old' ? qbtn('yes', m === 'air' ? 'Yes, picked up' : m === 'smp' ? 'Yes, delivered' : 'Yes, arrived', 1) + qbtn('no', 'No') + qbtn('cancel', 'Cancelled')
+  const b = m === 'trl' ? qbtn('asked', 'Asked LCL', 1) + qbtn('assign', 'Assign driver') + qbtn('back', 'Back')
+    : u.k === 'old' ? qbtn('yes', m === 'air' ? 'Yes, picked up' : m === 'smp' ? 'Yes, delivered' : 'Yes, arrived', 1) + qbtn('no', 'No') + qbtn('cancel', 'Cancelled')
     : qbtn('assign', blank(d.driverName) ? 'Assign driver' : 'Change driver', blank(d.driverName)) + qbtn('picked', m === 'smp' ? 'Out for delivery' : 'Picked up') + qbtn('arrived', m === 'smp' ? 'Delivered' : 'Arrived') + (u.k === 'check' ? qbtn('cancel', 'Cancelled') : '');
-  const where = m === 'air' ? [d.vendor, d.pickupLocation && 'at ' + d.pickupLocation].filter(Boolean).join(' ') : m === 'farm' ? d.place : (d.items ? prod(d.items) : d.kind);
-  const p = pDate(d), when = m !== 'air' && p ? p.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) : '';
-  const sub = [m === 'smp' ? d.title : prod(d.product), when, m === 'farm' && d.readyNote, m === 'smp' && d.requestedBy && 'asked by ' + d.requestedBy, d.driverName && 'driver ' + d.driverName + (d.truck ? ', truck ' + d.truck : '')].filter(Boolean).join(' · ');
+  const where = m === 'trl' ? d.location : m === 'air' ? [d.vendor, d.pickupLocation && 'at ' + d.pickupLocation].filter(Boolean).join(' ') : m === 'farm' ? d.place : (d.items ? prod(d.items) : d.kind);
+  const p = pDate(d), when = m !== 'air' && m !== 'trl' && p ? p.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) : '';
+  const sub = [m === 'trl' ? d.sinceText && 'since ' + d.sinceText : m === 'smp' ? d.title : prod(d.product), when, m === 'farm' && d.readyNote, m === 'smp' && d.requestedBy && 'asked by ' + d.requestedBy, d.driverName && 'driver ' + d.driverName + (d.truck ? ', truck ' + d.truck : '')].filter(Boolean).join(' · ');
   const ref = m === 'air' ? (d.awb ? 'AWB ' + d.awb : '') : m === 'farm' ? (d.pl ? 'Load ' + d.pl.replace(/^JB-/, '') : '') : String(d.so || '');
   return `<div class="arow${u.k === 'late' ? ' late' : ''}" data-m="${m}" data-id="${esc(d.id)}">
     <span class="why${u.k === 'late' ? ' late' : ''}">${esc(u.t)}</span>
@@ -1008,19 +1012,19 @@ function renderAct(){
   const back = focusKey(), ready = loaded.air && loaded.farm && loaded.smp;
   const all = actItems(), vis = q ? all.filter(x => withCtx(x.m, () => { const v = view; view = 'all'; try { return matches(x.d); } finally { view = v; } })) : all;
   let html = '';
-  for (const k of ['late', 'need', 'check', 'old']) {
+  for (const k of ['late', 'need', 'trl', 'check', 'old']) {
     const rows = vis.filter(x => x.u.k === k); if (!rows.length) continue;
     html += `<section class="grp" data-g="${k}" id="g-${k}"><header class="grp-h"><h2>${ACT_ROW[k].title}</h2><span class="count">${rows.length}</span><p>${ACT_ROW[k].note}</p></header><div class="rows">${rows.map(actRow).join('')}</div></section>`;
   }
-  $('list').innerHTML = html || `<div class="empty"><b>${!ready ? 'Loading the boards…' : q ? `Nothing here matches “${esc(q)}”` : 'Nothing needs action'}</b>${!ready ? '' : q ? 'Loads that need no action are on the Airport, NRV and Samples boards.' : 'Every load due today is covered.'}</div>`;
+  $('list').innerHTML = html || `<div class="empty"><b>${!ready ? 'Loading the boards…' : q ? `Nothing here matches “${esc(q)}”` : 'Nothing needs action'}</b>${!ready ? '' : q ? 'Loads and trailers that need no action are on their own boards.' : 'Every load due today is covered, and no LCL trailer is waiting.'}</div>`;
   focusBack(back);
-  const n = k => all.filter(x => x.u.k === k).length, late = n('late'), tot = late + n('need') + n('check');
+  const n = k => all.filter(x => x.u.k === k).length, late = n('late'), trl = n('trl'), tot = late + n('need') + n('check') + trl;
   const big = $('h-n'); big.textContent = ready ? tot : '–';
   big.classList.toggle('zero', ready && tot === 0); big.classList.toggle('calm', !ready || (tot > 0 && late === 0));
-  $('hero-label').textContent = !ready ? 'Loading the boards' : tot === 0 ? 'Nothing needs action' : tot === 1 ? 'Load needs action' : 'Loads need action';
+  $('hero-label').textContent = !ready ? 'Loading the boards' : tot === 0 ? 'Nothing needs action' : tot === 1 ? (trl ? 'Trailer needs action' : 'Load needs action') : trl === tot ? 'Trailers need action' : trl ? 'Loads and trailers need action' : 'Loads need action';
   const top = all.find(x => x.u.k === 'late');
   $('h-sub').innerHTML = top ? `Most urgent: <span class="mono">${esc(nameOf(top.m, top.d))}</span> · ${esc(top.u.t)}` : '';
-  $('kpis').innerHTML = [['late', 'Late'], ['need', 'Driver or reply'], ['check', 'To check'], ['old', 'Did it arrive?']].map(([g, l]) => `<li><button class="kpi" data-g="${g}"><b>${ready ? n(g) : '–'}</b><span>${l}</span></button></li>`).join('');
+  $('kpis').innerHTML = [['late', 'Late'], ['need', 'Driver or reply'], ['trl', 'Trailers'], ['check', 'To check'], ['old', 'Did it arrive?']].map(([g, l]) => `<li><button class="kpi" data-g="${g}"><b>${ready ? n(g) : '–'}</b><span>${l}</span></button></li>`).join('');
   sideInfo();
 }
 
@@ -1229,7 +1233,7 @@ function hero(all){
 /* ---------- sync line ---------- */
 function syncLine(){
   const el = $('sync');
-  const meta = screen === 'act' ? ['air', 'farm', 'smp'].map(m => metas[m]).filter(x => x && x.syncedAt).sort((a, b) => new Date(a.syncedAt) - new Date(b.syncedAt))[0] : metas[mode];
+  const meta = screen === 'act' ? ['air', 'farm', 'smp', 'trl'].map(m => metas[m]).filter(x => x && x.syncedAt).sort((a, b) => new Date(a.syncedAt) - new Date(b.syncedAt))[0] : metas[mode];
   if (!meta || !meta.syncedAt) { el.className = 'sync off'; if (db) $('sync-t').textContent = 'Waiting for the first email sync'; return; }
   const old = Date.now() - new Date(meta.syncedAt) > 90 * 60000;
   el.className = 'sync' + (old ? ' stale' : '');
@@ -1450,7 +1454,7 @@ function setMode(m, quiet){
   $('ref').hidden = !air;
   $('list').classList.toggle('farm', m === 'farm' || m === 'smp' || m === 'trl');
   for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.v === (m === 'trl' && view === 'list' ? 'open' : view));
-  document.querySelector('.hero .eyebrow').textContent = m === 'act' ? 'Airport, NRV and Samples' : m === 'trl' ? 'To get back' : m === 'smp' ? 'Needs dispatch' : 'Needs a driver';
+  document.querySelector('.hero .eyebrow').textContent = m === 'act' ? 'Airport, NRV, Samples and Trailers' : m === 'trl' ? 'To get back' : m === 'smp' ? 'Needs dispatch' : 'Needs a driver';
   rendered = false; doneOpen = false;
   if (!quiet) { render(); syncLine(); const l = $('list'); l.classList.remove('fade'); void l.offsetWidth; l.classList.add('fade'); }
 }
