@@ -94,8 +94,8 @@ dialog.people::backdrop,dialog.qk::backdrop{background:rgb(12 13 14 / .4)}
 .modes button{display:inline-flex;align-items:center;gap:7px}
 .modes button .i{width:16px;height:16px}
 .modes .sm{display:none}
-@media (max-width:1000px){.top{grid-template-columns:auto minmax(0,1fr)}.top .modes{order:3;grid-column:1/-1;display:flex}.top .modes button{flex:1;justify-content:center}}
-@media (max-width:520px){.top .modes button{padding-left:6px;padding-right:6px;gap:5px;white-space:nowrap}.top .modes button>.i,.top .modes .lg{display:none}.top .modes .sm{display:inline}}
+@media (max-width:1240px){.top{grid-template-columns:auto minmax(0,1fr)}.top .modes{order:3;grid-column:1/-1;display:flex}.top .modes button{flex:1;justify-content:center}}
+@media (max-width:520px){.top .modes button{padding-left:3px;padding-right:3px;gap:4px;white-space:nowrap;font-size:12.5px;flex:1 1 auto}.top .modes .cnt{min-width:16px;height:16px;line-height:16px;padding:0 3px;font-size:10.5px}.top .modes button>.i,.top .modes .lg{display:none}.top .modes .sm{display:inline}}
 h1{margin:0;font:600 22px/1.1 var(--f-display);letter-spacing:-.01em}
 .sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3)}
 .sync .led{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
@@ -246,6 +246,12 @@ details.grp>summary:hover h2{text-decoration:underline;text-underline-offset:3px
 .arow .a-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .grp[data-g=late] .grp-h h2{color:var(--bad)}
 body[data-screen=act] #seg,body[data-screen=act] #add{display:none}
+body[data-screen=trl] #add,body[data-screen=trl] #seg-list{display:none}
+.oldsheet{margin:16px 0 0;padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r);font-size:14px;color:var(--ink)}
+.diff{width:100%;border-collapse:collapse;font-size:14px}
+.diff th{padding:8px;text-align:left;font:500 11.5px/1.3 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.diff td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.diff small{display:block;color:var(--ink-3);font-size:12.5px}
 body[data-screen=act] .big{color:var(--bad)}
 body[data-screen=act] .big.calm{color:var(--ink)}
 body[data-screen=act] .big.zero{color:var(--ok)}
@@ -393,6 +399,7 @@ dialog.drawer.in::backdrop{opacity:1}
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-trailer" viewBox="0 0 24 24"><path d="M2 5h17v11H2zM19 13h3M5 16v3.500M2.500 19.500h5"/><circle cx="14.500" cy="18" r="1.800"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 0 0 4 0"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.8a12 12 0 0 0 5.7 5.7L16 13l5 2v4a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3z"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.3 7-11.5a7 7 0 0 0-14 0C5 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
@@ -407,6 +414,7 @@ dialog.drawer.in::backdrop{opacity:1}
       <button data-m="air" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-plane"/></svg>Airport<span class="cnt" id="cnt-air"></span></button>
       <button data-m="farm" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg><span>NRV<span class="lg"> pick ups</span></span><span class="cnt" id="cnt-farm"></span></button>
       <button data-m="smp" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Samples<span class="cnt" id="cnt-smp"></span></button>
+      <button data-m="trl" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-trailer"/></svg>Trailers<span class="cnt" id="cnt-trl"></span></button>
     </nav>
     <div class="topr">
       <div class="sync off" id="sync"><span class="led"></span><span id="sync-t">Connecting…</span></div>
@@ -583,10 +591,26 @@ const SMP_FIELDS = [
   ['When', [['dueDate','Day (YYYY-MM-DD)',1],['dueNote','Time / note'],['requestedBy','Asked by'],['title','Email subject']]],
   ['Delivery', [['driverName','Driver name',0,'dl-drv'],['truck','Truck',1,'dl-trk'],['deliveredAt','Delivered at',1]]]
 ];
+/* ---------- trailers sitting in one place ---------- */
+const TRL_STATUSES = ['Sitting','Asked LCL','Driver assigned','Back'];
+const TRL_LABEL = {'Sitting':'Sitting','Asked LCL':'Asked LCL','Driver assigned':'Driver assigned','Back':'Back or moved'};
+const TRL_TONE = {'Sitting':'neutral','Asked LCL':'info','Driver assigned':'info','Back':'ok'};
+const ourYard = d => d.kind === 'Our yard';
+const TRL_GROUPS = [
+  {g:'ready', title:'LCL trailers to get back', note:'Sitting more than 2 days, and nobody has asked for them yet.', when: d => (d.status || 'Sitting') === 'Sitting' && !ourYard(d)},
+  {g:'out', title:'Being worked on', note:'LCL was asked, or a driver is assigned.', st:['Asked LCL','Driver assigned']},
+  {g:'yard', title:'In our own yards', note:'Kelfield, Zenway, Provincial and Market.', when: d => (d.status || 'Sitting') === 'Sitting' && ourYard(d)},
+  {g:'done', title:'Back or moved', note:'The last 14 days.', when: d => d.status === 'Back' && (!d.backAt || Date.now() - new Date(d.backAt) < 14 * 864e5), fold:true}
+];
+const TRL_FIELDS = [
+  ['Trailer', [['trailer','Trailer',1],['location','Location'],['sinceText','Sitting since',1]]],
+  ['Getting it back', [['driverName','Driver name',0,'dl-drv'],['truck','Truck',1,'dl-trk'],['movedTo','Where it is now']]]
+];
 const SETS = {
   air: [AIR_STATUSES, AIR_LABEL, AIR_TONE, AIR_GROUPS, AIR_FIELDS],
   farm: [FARM_STATUSES, FARM_LABEL, FARM_TONE, FARM_GROUPS, FARM_FIELDS],
-  smp: [SMP_STATUSES, SMP_LABEL, SMP_TONE, SMP_GROUPS, SMP_FIELDS]
+  smp: [SMP_STATUSES, SMP_LABEL, SMP_TONE, SMP_GROUPS, SMP_FIELDS],
+  trl: [TRL_STATUSES, TRL_LABEL, TRL_TONE, TRL_GROUPS, TRL_FIELDS]
 };
 const smpName = d => d.deliverTo || d.title || 'Delivery request';
 
@@ -595,7 +619,7 @@ let screen = 'act';    // what is on screen: 'act' (needs action) or a board
 let STATUSES = AIR_STATUSES, LABEL = AIR_LABEL, TONE = AIR_TONE, GROUPS = AIR_GROUPS, FIELD_GROUPS = AIR_FIELDS;
 const COPY = {
   act: {title:'Needs action', icon:'bell', q:'PO, AWB, place, driver…', list:'', add:'',
-    foot:'Everything on the three boards that needs someone to act, most urgent first. A row turns red when a release or request has waited 2 hours, a terminal closes within 2 hours, an appointment is within 2 hours, or the day has passed. Email news still moves a load forward after you use a button here.'},
+    foot:'Everything on the Airport, NRV and Samples boards that needs someone to act, most urgent first. A row turns red when a release or request has waited 2 hours, a terminal closes within 2 hours, an appointment is within 2 hours, or the day has passed. Email news still moves a load forward after you use a button here.'},
   air: {title:'Airport pickups', icon:'plane', coll:'shipments', meta:'meta/sync', add:'Add shipment', q:'PO, AWB, vendor, driver…', list:'Today\'s list', unit:'shipment',
     foot:'Rows fill in from the Outlook Airport folder every 30 minutes. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.',
     cols:['Status','PO · AWB','Vendor · product','Ready / released','Pickup','Deliver to','Driver']},
@@ -604,7 +628,10 @@ const COPY = {
     cols:['Status','PO · load','Pickup from · product','Pickup day','Temp · container','At warehouse','Driver']},
   smp: {title:'Samples', icon:'box', coll:'deliveries', meta:'meta/deliverySync', add:'Add delivery', q:'Place, SO, item, person…', list:'Today & tomorrow', unit:'delivery',
     foot:'Rows fill in from Outlook emails with “Sample”, “Samples” or “Sprinter” in the subject (Inbox and its folders), checked every 30 minutes. Replies like “will do”, “released” or “has been delivered” move a request along. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone.',
-    cols:['Status','Deliver to · type','Items · email','Day','Asked by','Delivered','Driver']}
+    cols:['Status','Deliver to · type','Items · email','Day','Asked by','Delivered','Driver']},
+  trl: {title:'Trailers', icon:'trailer', coll:'trailers', meta:'meta/trailerSync', add:'', q:'Trailer, location, driver…', list:'', unit:'trailer',
+    foot:'Trailers with the same location in their last 5 entries on the trailer inventory, plus the ones the Loblaws yard lists show for more than 2 days. Checked every 30 minutes. A trailer moves to “Back or moved” when the inventory, the yard lists or an email shows it left. Storage is left out.',
+    cols:['Status','Trailer','Location','Sitting for','Last seen on','Where it is now','Driver']}
 };
 const C = () => COPY[mode];
 const MON = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
@@ -616,16 +643,16 @@ const icon = (id, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use hr
 const blank = v => v == null || String(v).trim() === '';
 const pos = d => String(d.po || '').split(/\s*[|,\/]\s*/).map(s => s.trim()).filter(Boolean);
 const poHtml = d => { const p = pos(d); return p.length ? p.map(x => `<span>${esc(x)}</span>`).join('') : '<span>No PO</span>'; };
-const poTitle = d => { if (mode === 'smp') return esc(smpName(d)); const p = pos(d); return p.length ? esc(p.join(' · ')) : 'No PO'; };
-const subTitle = d => mode === 'smp'
+const poTitle = d => { if (mode === 'trl') return esc(d.trailer || d.unit); if (mode === 'smp') return esc(smpName(d)); const p = pos(d); return p.length ? esc(p.join(' · ')) : 'No PO'; };
+const subTitle = d => mode === 'trl' ? [d.location, sitFor(d), d.sinceText && 'since ' + d.sinceText].filter(Boolean).join(' · ') : mode === 'smp'
   ? [d.kind, d.items, d.so, d.dueDate ? (pDate(d) || new Date()).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) : ''].filter(Boolean).join(' · ')
   : mode === 'farm'
   ? [d.pl, d.place, d.product, d.pickupDate ? (pDate(d) || new Date()).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) : ''].filter(Boolean).join(' · ')
   : [d.awb ? 'AWB ' + d.awb : '', d.vendor, d.product].filter(Boolean).join(' · ');
 
-let db = null, docs = new Map(), meta = null, view = 'open', q = '', doneOpen = false, rendered = false;
-const store = {air: new Map(), farm: new Map(), smp: new Map()}, metas = {air: null, farm: null, smp: null}, loaded = {air: false, farm: false, smp: false};
-const defStatus = () => mode === 'smp' ? 'Requested' : mode === 'farm' ? 'Scheduled' : 'Not ready yet';
+let db = null, docs = new Map(), meta = null, view = 'open', q = '', doneOpen = false, diffOpen = false, rendered = false;
+const store = {air: new Map(), farm: new Map(), smp: new Map(), trl: new Map()}, metas = {air: null, farm: null, smp: null, trl: null}, loaded = {air: false, farm: false, smp: false, trl: false};
+const defStatus = () => mode === 'trl' ? 'Sitting' : mode === 'smp' ? 'Requested' : mode === 'farm' ? 'Scheduled' : 'Not ready yet';
 let drawer = null; // {mode:'edit'|'new', id}
 const pending = new Map();
 
@@ -668,11 +695,12 @@ function closing(d){
   if (left < 2 * 3600e3) return {t:'Closes in ' + dur(left), warn:true};
   return {t:'Closes ' + c};
 }
-const isOpen = d => mode === 'smp' ? !['Delivered','Past - no update','Cancelled'].includes(d.status) : mode === 'farm' ? !['At warehouse','Past - no update','Cancelled'].includes(d.status) : !['Picked up','Cancelled'].includes(d.status);
+const isOpen = d => mode === 'trl' ? d.status !== 'Back' : mode === 'smp' ? !['Delivered','Past - no update','Cancelled'].includes(d.status) : mode === 'farm' ? !['At warehouse','Past - no update','Cancelled'].includes(d.status) : !['Picked up','Cancelled'].includes(d.status);
 const hasManual = d => d.manual && Object.values(d.manual).some(Boolean);
 
 /* ---------- filtering ---------- */
 function matches(d){
+  if (mode === 'trl') return !q || [d.trailer, d.location, d.kind, d.driverName, d.movedTo, d.proof, d.notes].join(' ').toLowerCase().includes(q.toLowerCase());
   if (mode === 'smp') {
     if (view === 'list') { const t = new Date(); t.setDate(t.getDate() + 1); if (d.dueDate ? (d.dueDate < todayStr() || d.dueDate > ymd(t)) : !isOpen(d)) return false; }
     if (!q) return true;
@@ -689,6 +717,7 @@ function matches(d){
   return [d.po, String(d.po || '').replace(/\D/g, ''), d.awb, String(d.awb || '').replace(/\D/g, ''), d.vendor, d.product, d.driverName, d.pickupLocation, d.deliveryLocation, d.notes, d.tempGun].join(' ').toLowerCase().includes(s);
 }
 function sortRows(a, b){
+  if (mode === 'trl') return (+b.days || 0) - (+a.days || 0) || String(a.trailer || '').localeCompare(String(b.trailer || ''));
   if (mode === 'smp') return String(a.dueDate || '0000').localeCompare(String(b.dueDate || '0000')) || String(a.requestedAt || '').localeCompare(String(b.requestedAt || ''));
   if (mode === 'farm') return String(a.pickupDate || '9999').localeCompare(String(b.pickupDate || '9999')) || String(a.place || '').localeCompare(String(b.place || '')) || String(a.po || '').localeCompare(String(b.po || ''));
   const ra = released(a), rb = released(b);
@@ -775,7 +804,30 @@ function smpRowHtml(d, i){
     <div class="c-act">${actCell(d)}</div>
   </div>`;
 }
+const sitFor = d => { const n = +d.days || 0; return n + (/^before/i.test(d.sinceText || '') ? '+' : '') + ' day' + (n === 1 ? '' : 's'); };
+function trlRowHtml(d, i){
+  const back = d.status === 'Back';
+  const now = back ? `<span>${esc(d.movedTo || 'Back')}</span>${d.proof ? `<span class="sub" title="${esc(d.proof)}">${esc(d.proof.length > 60 ? d.proof.slice(0, 58) + '…' : d.proof)}</span>` : ''}`
+    : d.askedAt ? `<span class="sub">LCL asked ${esc(d.askedAt)}</span>` : '<span class="none">—</span>';
+  return `<div class="row${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
+    <div class="c-st">${statusChip(d, 'Status for trailer ' + (d.trailer || d.unit))}</div>
+    <div class="cell c-awb"><button class="awb" data-open aria-label="Open trailer ${esc(d.trailer || d.unit)}"><span>${esc(d.trailer || d.unit)}</span></button></div>
+    <div class="cell c-what"><b>${esc(d.location || '—')}</b></div>
+    <div class="cell c-time"><span class="mono">${esc(sitFor(d))}</span><span class="sub">since ${esc(d.sinceText || '—')}</span></div>
+    <div class="cell c-place"><span>${esc(d.sheetAt || '—')}</span></div>
+    <div class="cell c-to">${now}</div>
+    <div class="cell c-drv">${ourYard(d) && blank(d.driverName) ? '<span class="none">—</span>' : drvCell(d)}</div>
+    <div class="c-act">${actCell(d)}</div>
+  </div>`;
+}
+function diffHtml(){ // trailers the emails place somewhere other than the inventory does
+  const s = metas.trl?.sheet, l = (s?.mismatches || []).filter(x => !q || [x.unit, x.sheet, x.email].join(' ').toLowerCase().includes(q.toLowerCase()));
+  if (!l.length) return '';
+  return `<details class="grp" id="g-diff"${diffOpen || q ? ' open' : ''}><summary class="grp-h"><h2>Inventory and emails disagree</h2><span class="count">${l.length}</span>${icon('chev', 'chev')}<p>The last 24 hours of email place these somewhere else. The inventory may need updating.</p></summary>
+    <table class="diff"><thead><tr><th>Trailer</th><th>Inventory says</th><th>Email says</th></tr></thead><tbody>${l.map(x => `<tr><td class="mono">${esc(x.unit)}</td><td>${esc(x.sheet)}<small>${esc(x.sheetAt)}</small></td><td>${esc(x.email)}<small>${esc(x.source)}</small></td></tr>`).join('')}</tbody></table></details>`;
+}
 function rowHtml(d, i){
+  if (mode === 'trl') return trlRowHtml(d, i);
   if (mode === 'smp') return smpRowHtml(d, i);
   if (mode === 'farm') return farmRowHtml(d, i);
   const done = d.status === 'Picked up', over = done || d.status === 'Cancelled';
@@ -805,9 +857,10 @@ function rowHtml(d, i){
 /* ---------- what needs action, and how late it is ---------- */
 const LATE = 2 * 3600e3;   // 2 hours: waiting since release or request, or time left before closing or an appointment
 const atTime = (day, t) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), t[0], t[1]);
-const stOf = (m, d) => d.status || (m === 'smp' ? 'Requested' : m === 'farm' ? 'Scheduled' : 'Not ready yet');
+const stOf = (m, d) => d.status || (m === 'trl' ? 'Sitting' : m === 'smp' ? 'Requested' : m === 'farm' ? 'Scheduled' : 'Not ready yet');
 // null = nothing to do. k: late | need | check | old; t: why; s: sort (soonest deadline first, then longest wait)
 function urgent(m, d){
+  if (m === 'trl') return null;          // trailers have their own tab and count
   const now = Date.now(), st = stOf(m, d);
   const late = (t, s) => ({k:'late', t, s}), need = (t, s = 0) => ({k:'need', t, s}), old = t => ({k:'old', t, s: 0});
   const byHand = d.manual && d.manual.status === 'quick';
@@ -885,7 +938,7 @@ function phoneLinks(m, d){ // phone layout only: call the terminal, open the map
 }
 
 /* ---------- quick buttons ---------- */
-const CLOSED = ['Picked up','At warehouse','Delivered','Past - no update','Cancelled'];
+const CLOSED = ['Back','Picked up','At warehouse','Delivered','Past - no update','Cancelled'];
 const qbtn = (q, label, main) => `<button type="button" class="qb${main ? ' main' : ''}" data-q="${q}">${label}</button>`;
 function drvCell(d){
   if (CLOSED.includes(stOf(mode, d))) return blank(d.driverName) ? '<span class="none">No driver</span>' : `<span>${esc(d.driverName)}</span>`;
@@ -895,14 +948,15 @@ function drvCell(d){
 function actCell(d){ // a board row's next step
   const st = stOf(mode, d), u = urgent(mode, d);
   let b = '';
-  if (u && u.k === 'old') b = `<span class="why">${esc(u.t)}</span>` + qbtn('yes', 'Yes') + qbtn('no', 'No');
+  if (mode === 'trl') b = st === 'Back' || ourYard(d) ? '' : (st === 'Sitting' ? qbtn('asked', 'Asked LCL') : '') + qbtn('back', 'Back');
+  else if (u && u.k === 'old') b = `<span class="why">${esc(u.t)}</span>` + qbtn('yes', 'Yes') + qbtn('no', 'No');
   else if (mode === 'air') b = ['Ready - not picked up','Driver dispatched','Driver at airport'].includes(st) ? qbtn('picked', 'Picked up') : st === 'Picked up' && blank(d.deliveredTo) ? qbtn('arrived', 'Arrived') : '';
   else if (mode === 'farm') b = st === 'Picked up - on the way' ? qbtn('arrived', 'Arrived') : st === 'Driver assigned' || (st === 'Scheduled' && dueNow(d)) ? qbtn('picked', 'Picked up') : '';
   else b = ['Acknowledged','Released','Out for delivery'].includes(st) ? qbtn('arrived', 'Delivered') : '';
   return b + (CLOSED.includes(st) ? '' : phoneLinks(mode, d));
 }
 function stamp(){ const n = new Date(); return n.toLocaleDateString('en-US', {month:'short', day:'numeric'}) + ' ' + n.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}); }
-const nameOf = (m, d) => m === 'smp' ? smpName(d) : (pos(d).join(', ') || d.awb || 'No PO');
+const nameOf = (m, d) => m === 'trl' ? 'Trailer ' + (d.trailer || d.unit) : m === 'smp' ? smpName(d) : (pos(d).join(', ') || d.awb || 'No PO');
 // manual.status 'quick' = later email news may still move it forward; true = final, email leaves it alone.
 function apply(m, id, patch, man, msg){
   const d = store[m].get(id); if (!d) return;
@@ -916,6 +970,8 @@ function quick(q, m, id){
   const d = store[m].get(id); if (!d) return;
   const n = nameOf(m, d);
   if (q === 'assign') return askDriver(m, d);
+  if (q === 'asked') return apply(m, id, {status:'Asked LCL', askedAt: stamp()}, {status:'quick'}, `${n}: LCL asked`);
+  if (q === 'back') return apply(m, id, {status:'Back', backAt: new Date().toISOString(), proof: 'Marked back by dispatch'}, {status:true, backAt:true, proof:true}, `${n}: back`);
   if (q === 'picked') return apply(m, id, m === 'smp' ? {status:'Out for delivery'} : {status: m === 'air' ? 'Picked up' : 'Picked up - on the way', pickedUpAt: stamp()}, {status: m === 'air' ? true : 'quick'}, `${n}: ${m === 'smp' ? 'out for delivery' : 'picked up'}`);
   if (q === 'arrived') return m === 'smp' ? apply(m, id, {status:'Delivered', deliveredAt: stamp()}, {status:true, deliveredAt:true}, `${n}: delivered`) : askArrived(m, d);
   if (q === 'yes') return apply(m, id, {status: FINAL[m]}, {status:true}, `${n}: ${FINAL[m].toLowerCase()}`);
@@ -978,7 +1034,7 @@ function askDriver(m, d){
   let pick = d.driverName || '', truckTouched = false;
   const types = [...new Set(roster.trucks.map(x => x.t || 'Other'))];
   const known = roster.trucks.some(x => x.u === d.truck);
-  const at = m === 'farm' ? d.place : m === 'air' ? d.pickupLocation : '';
+  const at = m === 'trl' ? d.location : m === 'farm' ? d.place : m === 'air' ? d.pickupLocation : '';
   qf.innerHTML = `<h2 id="qk-t">Assign driver</h2><p>${esc(nameOf(m, d))}${at ? ' · ' + esc(at) : ''}</p>
     <label>Driver<input id="qk-q" type="search" autocomplete="off" placeholder="${roster.drivers.length ? 'Find a driver, or type a name' : 'Type a name'}"></label>
     <div class="qk-list" id="qk-l"></div>
@@ -1004,7 +1060,7 @@ function askDriver(m, d){
   qkDone = () => {
     if (!pick) return false;
     const st = stOf(m, d), patch = {driverName: pick, truck: sel.value}, man = {driverName:true, truck:true};
-    const to = {air: ['Ready - not picked up','Off list - check'].includes(st) && 'Driver dispatched', farm: ['Scheduled','Check'].includes(st) && 'Driver assigned', smp: ['Requested','Check'].includes(st) && 'Acknowledged'}[m];
+    const to = {air: ['Ready - not picked up','Off list - check'].includes(st) && 'Driver dispatched', farm: ['Scheduled','Check'].includes(st) && 'Driver assigned', smp: ['Requested','Check'].includes(st) && 'Acknowledged', trl: ['Sitting','Asked LCL'].includes(st) && 'Driver assigned'}[m];
     if (to) { patch.status = to; man.status = 'quick'; }
     try { localStorage.setItem('ap-drivers', JSON.stringify([pick, ...recent().filter(n => n !== pick)].slice(0, 6))); } catch {}
     apply(m, d.id, patch, man, `${nameOf(m, d)}: ${pick}${sel.value ? ', truck ' + sel.value : ''}`);
@@ -1040,7 +1096,7 @@ function render(){
   const back = focusKey();
   let html = '', i = 0, any = false;
   for (const G of GROUPS) {
-    if ((G.g === 'done' || G.g === 'canc') && view === 'open' && !q) continue;
+    if ((G.g === 'done' || G.g === 'canc') && (view === 'open' || (mode === 'trl' && view === 'list')) && !q) continue;
     const rows = vis.filter(d => G.when ? G.when(d) : G.st.includes(d.status || defStatus()))
       .sort(G.g === 'done' ? (a, b) => String(b.lastEmailAt || '').localeCompare(String(a.lastEmailAt || '')) : sortRows);
     if (!rows.length) continue;
@@ -1063,9 +1119,14 @@ function render(){
   }
   if (any) html = `<div class="colhead" aria-hidden="true">${C().cols.map(c => `<span>${esc(c)}</span>`).join('')}<span></span></div>` + html;
   else html = q
-    ? `<div class="empty"><b>No ${C().unit} matches “${esc(q)}”</b>${mode === 'smp' ? 'Try a place, SO number, item or person.' : mode === 'farm' ? 'Try a PO, load number, pickup place or driver name.' : 'Try a PO, AWB, vendor or driver name.'}</div>`
-    : `<div class="empty"><b>Nothing to show</b>${!db ? 'Waiting for the board to load.' : mode === 'smp' ? (!loaded.smp || !docs.size ? 'No deliveries yet. They appear after the next email sync.' : view === 'list' ? 'No deliveries asked for today or tomorrow.' : 'No open deliveries.') : mode === 'farm' ? (!loaded.farm || !docs.size ? 'No pickups yet. They appear after the next email sync.' : view === 'list' ? 'No pickups booked for today or tomorrow.' : 'No open pickups.') : (view === 'list' ? 'No open shipments on today’s AIR FREIGHT list.' : 'No open shipments.')}</div>`;
+    ? `<div class="empty"><b>No ${C().unit} matches “${esc(q)}”</b>${mode === 'trl' ? 'Try a trailer number or location.' : mode === 'smp' ? 'Try a place, SO number, item or person.' : mode === 'farm' ? 'Try a PO, load number, pickup place or driver name.' : 'Try a PO, AWB, vendor or driver name.'}</div>`
+    : `<div class="empty"><b>Nothing to show</b>${!db ? 'Waiting for the board to load.' : mode === 'trl' ? (!loaded.trl ? 'Loading the trailers.' : 'No trailer is sitting.') : mode === 'smp' ? (!loaded.smp || !docs.size ? 'No deliveries yet. They appear after the next email sync.' : view === 'list' ? 'No deliveries asked for today or tomorrow.' : 'No open deliveries.') : mode === 'farm' ? (!loaded.farm || !docs.size ? 'No pickups yet. They appear after the next email sync.' : view === 'list' ? 'No pickups booked for today or tomorrow.' : 'No open pickups.') : (view === 'list' ? 'No open shipments on today’s AIR FREIGHT list.' : 'No open shipments.')}</div>`;
+  if (mode === 'trl' && db) {
+    const s = metas.trl?.sheet;
+    html = (s?.state ? `<p class="oldsheet" role="status"><b>Inventory out of date.</b> ${esc(s.state.replace(/^The trailer inventory is out of date: /, '').replace(/^./, c => c.toUpperCase()))}</p>` : '') + html + diffHtml();
+  }
   $('list').innerHTML = html;
+  const dif = $('g-diff'); if (dif) dif.addEventListener('toggle', () => { if (!q) diffOpen = dif.open; });
   const det = $('g-done'); if (det) det.addEventListener('toggle', () => { if (!q) doneOpen = det.open; });
   if (refocus) { const s = $('list').querySelector(`.row[data-id="${CSS.escape(refocus)}"] [data-st]`); if (s) s.focus(); }
   focusBack(back);
@@ -1083,7 +1144,8 @@ function sideInfo(){
   const a = [...store.air.values()].filter(d => d.status === 'Ready - not picked up').length;
   const f = [...store.farm.values()].filter(FARM_GROUPS[0].when).length;
   const s = [...store.smp.values()].filter(SMP_GROUPS[0].when).length;
-  for (const [id, n, ok, l] of [['cnt-air', a, loaded.air, 'released at the airport, no driver'], ['cnt-farm', f, loaded.farm, 'due, no driver yet'], ['cnt-smp', s, loaded.smp, 'waiting on dispatch']]) {
+  const tr = [...store.trl.values()].filter(TRL_GROUPS[0].when).length;
+  for (const [id, n, ok, l] of [['cnt-air', a, loaded.air, 'released at the airport, no driver'], ['cnt-farm', f, loaded.farm, 'due, no driver yet'], ['cnt-smp', s, loaded.smp, 'waiting on dispatch'], ['cnt-trl', tr, loaded.trl, 'LCL trailers to get back']]) {
     const el = $(id); el.textContent = ok ? n : ''; el.classList.toggle('hot', n > 0); el.title = n + ' ' + l;
   }
 }
@@ -1129,7 +1191,18 @@ function smpHero(all){
   ];
   $('kpis').innerHTML = K.map(([g, v, l]) => `<li><button class="kpi" data-g="${g}"><b>${db ? v : '–'}</b><span>${esc(l)}</span></button></li>`).join('');
 }
+function trlHero(all){
+  const by = g => all.filter(d => { const G = TRL_GROUPS.find(x => x.g === g); return G.when ? G.when(d) : G.st.includes(d.status); });
+  const chase = by('ready').sort(sortRows), n = $('h-n');
+  n.textContent = db ? chase.length : '–';
+  n.classList.toggle('zero', loaded.trl && chase.length === 0);
+  $('hero-label').textContent = loaded.trl && chase.length === 0 ? 'No LCL trailers left to chase' : chase.length === 1 ? 'LCL trailer sitting more than 2 days' : 'LCL trailers sitting more than 2 days';
+  $('h-sub').innerHTML = chase[0] ? `Longest: <span class="mono">${esc(chase[0].trailer)}</span> at ${esc(chase[0].location)}, ${esc(sitFor(chase[0]))}` : '';
+  const K = [['out', by('out').length, 'Being worked on'], ['yard', by('yard').length, 'In our yards'], ['diff', (metas.trl?.sheet?.mismatches || []).length, 'Inventory to check'], ['done', by('done').length, 'Back · 14 days']];
+  $('kpis').innerHTML = K.map(([g, v, l]) => `<li><button class="kpi" data-g="${g}"><b>${db ? v : '–'}</b><span>${esc(l)}</span></button></li>`).join('');
+}
 function hero(all){
+  if (mode === 'trl') return trlHero(all);
   if (mode === 'smp') return smpHero(all);
   if (mode === 'farm') return farmHero(all);
   const by = s => all.filter(d => s.includes(d.status));
@@ -1160,8 +1233,8 @@ function syncLine(){
   if (!meta || !meta.syncedAt) { el.className = 'sync off'; if (db) $('sync-t').textContent = 'Waiting for the first email sync'; return; }
   const old = Date.now() - new Date(meta.syncedAt) > 90 * 60000;
   el.className = 'sync' + (old ? ' stale' : '');
-  $('sync-t').textContent = `Email sync ${fmtWhen(meta.syncedAt)}` + (screen === 'air' && meta.latestList?.subject ? ` · ${meta.latestList.subject}` : '');
-  el.title = (screen === 'act' ? 'Updates from Outlook every 30 minutes' : mode === 'smp' ? 'Updates from Outlook sample and sprinter emails every 30 minutes' : mode === 'farm' ? 'Updates from Outlook pickup emails every 30 minutes' : 'Updates from the Outlook Airport folder every 30 minutes') + (old ? '. The last sync is older than expected.' : '');
+  $('sync-t').textContent = `${screen === 'trl' ? 'Checked' : 'Email sync'} ${fmtWhen(meta.syncedAt)}` + (screen === 'trl' && meta.sheet?.asOf ? ` · Inventory up to ${meta.sheet.asOf}` : '') + (screen === 'air' && meta.latestList?.subject ? ` · ${meta.latestList.subject}` : '');
+  el.title = (screen === 'act' ? 'Updates from Outlook every 30 minutes' : mode === 'trl' ? 'Trailer inventory and yard lists, checked every 30 minutes' : mode === 'smp' ? 'Updates from Outlook sample and sprinter emails every 30 minutes' : mode === 'farm' ? 'Updates from Outlook pickup emails every 30 minutes' : 'Updates from the Outlook Airport folder every 30 minutes') + (old ? '. The last sync is older than expected.' : '');
 }
 
 /* ---------- saving ---------- */
@@ -1193,6 +1266,11 @@ function termHtml(d){
 }
 function trailHtml(d){
   const li = [];
+  if (mode === 'trl') {
+    li.push(['Last seen', `${esc(d.location)}<small>${esc(d.sheetAt)}</small>`]);
+    if (d.askedAt) li.push(['LCL asked', `<span class="mono">${esc(d.askedAt)}</span>`]);
+    if (d.status === 'Back' && d.proof) li.push(['Back', `${esc(d.proof)}${d.backAt ? `<small>${esc(fmtWhen(d.backAt))}</small>` : ''}`]);
+  }
   if (d.requestedBy) li.push(['Asked', `${esc(d.requestedBy)}<small>${esc(fmtWhen(d.requestedAt))}${d.title ? ' · ' + esc(d.title) : ''}</small>`]);
   if (d.deliveredAt && mode === 'smp') li.push(['Delivered', `<span class="mono">${esc(d.deliveredAt)}</span>`]);
   if (d.announcedBy) li.push(['Booked', `${esc(d.announcedBy)}${d.lastEmailSubject ? `<small>${esc(d.lastEmailSubject.replace(/^((RE|FW|FWD):\s*)+/i, ''))}</small>` : ''}`]);
@@ -1217,8 +1295,8 @@ function buildDrawer(){
     </header>
     <div class="dw-b">
       ${groups}
-      <section class="dw-sec"><h3>Notes</h3><label class="fld wide${notesM}"><span class="fl">Split shipments, updated ETAs, etc.<em class="ed">edited</em></span><textarea data-f="notes">${esc(d ? d.notes : '')}</textarea></label></section>
-      ${d ? `<section class="dw-sec"><h3>From email</h3><div data-trail>${trailHtml(d)}</div></section>` : ''}
+      <section class="dw-sec"><h3>Notes</h3><label class="fld wide${notesM}"><span class="fl">${mode === 'trl' ? 'Who was asked, when it will be back, etc.' : 'Split shipments, updated ETAs, etc.'}<em class="ed">edited</em></span><textarea data-f="notes">${esc(d ? d.notes : '')}</textarea></label></section>
+      ${d ? `<section class="dw-sec"><h3>${mode === 'trl' ? 'What we know' : 'From email'}</h3><div data-trail>${trailHtml(d)}</div></section>` : ''}
     </div>
     <footer class="dw-f">${isNew
       ? `<span class="hint">${mode === 'smp' ? 'Deliver to is required.' : 'PO is required.'}</span><button class="btn" data-close>Cancel</button><button class="btn primary" data-create>${icon('plus')}${C().add}</button>`
@@ -1261,7 +1339,7 @@ const dw = $('dw');
 dw.addEventListener('cancel', e => { e.preventDefault(); closeDrawer(); });
 dw.addEventListener('click', async e => {
   if (e.target === dw || e.target.closest('[data-close]')) { closeDrawer(); return; }
-  if (e.target.closest('[data-reset]')) { await save(drawer.id, {manual: {}}); toast('The next email sync will update this shipment again'); return; }
+  if (e.target.closest('[data-reset]')) { await save(drawer.id, {manual: {}}); toast('The next sync will update this ' + C().unit + ' again'); return; }
   if (e.target.closest('[data-create]')) createShipment();
 });
 dw.addEventListener('input', e => {
@@ -1333,7 +1411,8 @@ $('list').addEventListener('click', e => {
 $('kpis').addEventListener('click', e => {
   const b = e.target.closest('.kpi'); if (!b) return;
   const g = b.dataset.g;
-  if (g === 'done') { if (view === 'open') setView('all'); doneOpen = true; render(); }
+  if (g === 'done') { if (view !== 'all') setView('all'); doneOpen = true; render(); }
+  if (g === 'diff') { diffOpen = true; render(); }
   const el = $('g-' + g);
   if (el) el.scrollIntoView({behavior: RM.matches ? 'auto' : 'smooth', block: 'start'});
   else toast('Nothing in that group' + (view === 'list' ? ' on today’s list' : ''));
@@ -1369,8 +1448,9 @@ function setMode(m, quiet){
   $('add-t').textContent = K.add; $('add').title = K.add;
   $('foot').innerHTML = K.foot;
   $('ref').hidden = !air;
-  $('list').classList.toggle('farm', m === 'farm' || m === 'smp');
-  document.querySelector('.hero .eyebrow').textContent = m === 'act' ? 'All three boards' : m === 'smp' ? 'Needs dispatch' : 'Needs a driver';
+  $('list').classList.toggle('farm', m === 'farm' || m === 'smp' || m === 'trl');
+  for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.v === (m === 'trl' && view === 'list' ? 'open' : view));
+  document.querySelector('.hero .eyebrow').textContent = m === 'act' ? 'Airport, NRV and Samples' : m === 'trl' ? 'To get back' : m === 'smp' ? 'Needs dispatch' : 'Needs a driver';
   rendered = false; doneOpen = false;
   if (!quiet) { render(); syncLine(); const l = $('list'); l.classList.remove('fade'); void l.offsetWidth; l.classList.add('fade'); }
 }
@@ -1400,7 +1480,7 @@ setMode('act', true);   // the board always opens on what needs doing
 /* ---------- data: Firebase, handed over by the sign-in module below ---------- */
 (async () => {
   db = await new Promise(r => { window.__pickupsDb = r; });
-  for (const m of ['air', 'farm', 'smp']) {
+  for (const m of ['air', 'farm', 'smp', 'trl']) {
     db.collection(COPY[m].coll).onSnapshot(snap => {
       store[m] = new Map(snap.docs.map(s => [s.id, Object.assign({id: s.id}, s.data())]));
       loaded[m] = true;
@@ -1408,14 +1488,17 @@ setMode('act', true);   // the board always opens on what needs doing
       if (screen === 'act' || screen === m) render(); else sideInfo();
       if (mode === m) refreshDrawer();
     }, err => { if (mode === m) $('sync-t').textContent = 'Could not load ' + COPY[m].unit + 's: ' + (err?.message || err); });
-    db.doc(COPY[m].meta).onSnapshot(s => { metas[m] = s.exists ? s.data() : null; if (mode === m) meta = metas[m]; if (screen === 'act' || screen === m) syncLine(); }, () => {});
+    db.doc(COPY[m].meta).onSnapshot(s => { metas[m] = s.exists ? s.data() : null; if (mode === m) meta = metas[m]; if (screen === 'act' || screen === m) syncLine(); if (m === 'trl' && screen === m) render(); }, () => {});
   }
   db.doc('meta/roster').onSnapshot(s => setRoster(s.exists ? s.data() : null), () => {});
 })();
 // keep "released … ago" and closing times current
 setInterval(() => { if (!document.querySelector('#list [data-st]:focus')) render(); syncLine(); }, 60000);
 
-addEventListener('claude:export', e => e.detail.setRows('#list', [...docs.values()].filter(matches).sort(sortRows).map(d => mode === 'smp' ? ({
+addEventListener('claude:export', e => e.detail.setRows('#list', [...docs.values()].filter(matches).sort(sortRows).map(d => mode === 'trl' ? ({
+  Trailer: d.trailer, Status: d.status, Location: d.location, Type: d.kind, 'Days sitting': d.days, Since: d.sinceText, 'Last seen on': d.sheetAt, 'Where it is now': d.movedTo, 'How we know': d.proof,
+  'Driver name': d.driverName, Truck: d.truck, Notes: d.notes
+}) : mode === 'smp' ? ({
   'Deliver to': d.deliverTo, Type: d.kind, Status: d.status, Items: d.items, 'SO / TO': d.so, Day: d.dueDate, 'Time / note': d.dueNote,
   'Asked by': d.requestedBy, 'Email subject': d.title, 'Driver name': d.driverName, 'Delivered at': d.deliveredAt, Notes: d.notes, 'From email': d.emailNotes
 }) : mode === 'farm' ? ({
