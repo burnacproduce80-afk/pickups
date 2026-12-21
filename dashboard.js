@@ -66,8 +66,8 @@ function mountDashboard(host, config) {
   // Three translucent faces per icon. Only the decorative artwork tilts.
   function crystal(k,index) {
     const [base,light,shade]=[
-      ['#fe5279','#ffc0d5','#a01247'], ['#20c4f7','#b1f4ff','#0852c3'],
-      ['#ffa530','#ffefbb','#c14b00'], ['#9764ff','#e4ccff','#4420b7']
+      ['#ff5849','#ffddd1','#b6133a'], ['#ff8128','#fff6c6','#c63b05'],
+      ['#ffc032','#fff9d9','#cc5701'], ['#ff6198','#ffe4df','#a1104c']
     ][index];
     const paint=name=>`url(#${k}-${name})`;
     const body=[
@@ -103,7 +103,7 @@ function mountDashboard(host, config) {
   root.innerHTML=`<link rel="stylesheet" href="dashboard.css">
     <div id="app">
       <aside id="sidebar">
-        <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#9d91ff" d="M2 30 9 6h7L9 30z"/><path fill="#7763ee" d="M9 6h8l10 24h-8z"/><path fill="#c3bdff" d="M20 30 27 6h7l-7 24z"/></svg><strong>NRV Dash</strong>${only('collapse','Collapse navigation','panel')}</div>
+        <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#ff9d4f" d="M2 30 9 6h7L9 30z"/><path fill="#ff5d4c" d="M9 6h8l10 24h-8z"/><path fill="#ffe38d" d="M20 30 27 6h7l-7 24z"/></svg><strong>NRV Dash</strong>${only('collapse','Collapse navigation','panel')}</div>
         <nav aria-label="Workspace">
           ${label('overview','overview')}${demo?label('mine','user'):label('action','action')}
           ${demo && freight?label('action','action'):''}${label('health','stack')}${label('agenda','calendar')}${label('closed','check')}
@@ -190,7 +190,7 @@ function mountDashboard(host, config) {
     return day+(i.due instanceof Date?' · '+localTime(i.due):'');
   }
   const avatar=name=>`<span aria-hidden="true" class="avatar a${name?name.charCodeAt(0)%3:3}">${esc(name?name.split(/\s+/).slice(0,2).map(s=>s[0]).join(''):'–')}</span>`;
-  const badge=i=>`<span class="badge ${i.blocked?'warning':i.status==='Cancelled' || i.status==='Past - no update'?'':i.closed?'good':['In progress','Driver assigned','Driver dispatched','Out for delivery','Released'].includes(i.status)?'blue':''}">${esc(i.status)}</span>`;
+  const badge=i=>`<span class="badge ${i.blocked?'warning':i.status==='Cancelled' || i.status==='Past - no update'?'':i.closed?'good':['In progress','Driver assigned','Driver dispatched','Out for delivery','Released'].includes(i.status)?'dispatched':''}">${esc(i.status)}</span>`;
   const priority=i=>`<span class="priority p${levels.indexOf(i.priority)}"><i></i>${i.priority}</span>`;
   const openBtn=(i,html)=>`<button data-key="${esc(i.key)}">${html}</button>`;
   const noData=text=>`<p class="empty">${text}</p>`;
