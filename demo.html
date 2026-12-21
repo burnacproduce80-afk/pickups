@@ -13,9 +13,12 @@
   <script src="dashboard.js"></script>
   <script>
     const now = new Date();
-    const records = sampleData.records(now);
+    const tasks=new URLSearchParams(location.search).get('sample')==='tasks';
+    const {projects,records,events}=tasks
+      ? {projects:sampleData.projects,records:sampleData.records(now),events:sampleData.events(now)}
+      : sampleDispatch(now);
     const dash = mountDashboard(document.getElementById('overview'),{
-      projects:sampleData.projects, user:'Ari', demo:true, events:sampleData.events(now),
+      projects, events, user:'Ari', demo:true,
       subscribe(board,ok) {
         const timer = setTimeout(()=>ok(records.filter(i=>i.board===board)),250);
         return ()=>clearTimeout(timer);

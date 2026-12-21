@@ -3,8 +3,16 @@
 This is a static HTML, CSS and JavaScript application. Serve this directory over HTTP with `python -m http.server 8000` or any static web server. There is no build step.
 
 - [Overview](index.html) opens after the existing Firebase login. Use the existing authorized hosting origin for authentication. **Dispatch boards** opens the existing editable interface. **Open in source** opens a specific record there. **Overview** returns to your filters.
-- [Sample data](demo.html) runs offline, including from a local file. Its eight work items and two events come from `sample.js`. It never loads Firebase or contacts a calendar.
+- [Sample data](demo.html) runs offline, including from a local file. The default preview uses eight fictional dispatch records and two scheduled events. Use **Sample data → Task examples** to see the original work items. Both examples use local fixtures from `sample.js` and make no Firebase or calendar requests. The sample deadlines and activity are illustrative.
 - Run `node --test work-model.test.js` with Node 20 or newer. The tests use a fixed local clock and mock the source subscription contract.
+
+## Using the dashboard
+
+- Hover over a metric, board, driver, status or work item to preview the matching work. Use the chevron for quick details, or open the title for notes, activity and source fields. Click a metric or board to widen and filter the queue.
+- Hover over a board icon in the queue to reveal a pin, or use **Pin to compare** in an expanded row. The floating panel keeps the two most recent pins across filters. Drag its header to move it, minimize it or reset its position. Pins clear on reload and when records become unavailable.
+- **Edit layout** lets you drag panels or move them with buttons. Adjust the column split on wide screens. **Reset** restores the layout. Layout and density are saved locally for this role.
+- Press Ctrl+K or Cmd+K for quick search across accessible boards. Use arrow keys and Enter to open a result. Escape dismisses a preview, dialog or expanded panel. The bell shows overdue, blocked and flagged open work in the current scope.
+- Use the 7, 30 or 90 day controls and hover, tap or use the arrow keys to inspect completion counts. The glass illustrations use inline SVG and CSS. Motion follows the system reduced-motion preference.
 
 ## Data and permissions
 

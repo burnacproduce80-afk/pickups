@@ -101,3 +101,33 @@ test('a silent source times out and then recovers',async()=>{
   assert.deepEqual(sources.a.items(),[]);
   assert.equal(sources.a.error,undefined);
 });
+
+test('dispatch demo matches the overview and links events to the right records',()=>{
+  const {records,projects,events}=sample.sampleDispatch(now);
+  const view=options=>select(records,options,now);
+  assert.equal(Object.keys(projects).length,4);
+  assert.equal(records.length,8);
+  assert.deepEqual(view().counts,{overdue:2,dueToday:3,blocked:2,open:7});
+  assert.deepEqual(view({owner:'Ari'}).counts,{overdue:1,dueToday:2,blocked:2,open:4});
+  assert.deepEqual(view({board:'air'}).counts,{overdue:1,dueToday:1,blocked:1,open:2});
+  assert.deepEqual(ids(view({metric:'closed'})),['48262']);
+  assert.deepEqual(ids(view({metric:'blocked'})),['48312','48348']);
+  assert.deepEqual(ids(view({query:'Milton'})),['48291']);
+  assert.equal(events.length,2);
+  assert.ok(events.every(e=>e.at>now && view().queue.some(i=>i.key===e.key && i.board===e.board)));
+});
+
+test('activity is chronological, omits uncertain dates and counts only recorded completions',()=>{
+  const source={id:'D',editedAt:'2026-03-08T10:00:00',requestedAt:'2026-03-08T09:00:00Z',
+    replyAt:{toDate:()=>new Date('2026-03-08T12:05:00Z')},lastEmailAt:'March 8',
+    deliveredAt:'2026-03-08T07:45:00-04:00'};
+  const item=status=>adapt('smp',source,{status,project:'Samples',fields:[],time:()=>null});
+  const delivered=item('Delivered');
+  assert.deepEqual(delivered.history.map(([name])=>name),['Requested','Delivered','Dispatch reply']);
+  assert.equal(delivered.updated.toISOString(),'2026-03-08T12:05:00.000Z');
+  assert.equal(delivered.completedAt.toISOString(),'2026-03-08T11:45:00.000Z');
+  for(const status of ['Cancelled','Past - no update','Requested']) {
+    assert.equal(item(status).completedAt,null);
+    assert.equal(item(status).history.length,2);
+  }
+});

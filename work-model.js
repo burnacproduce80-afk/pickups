@@ -53,12 +53,16 @@ const WorkModel = (() => {
     const closed = ['Back','Picked up','At warehouse','Delivered','Cancelled','Past - no update'].includes(status);
     const blocker = ['Check','Off list - check','Arrived - not ready','Not ready yet'].includes(status) ?
       action?.t || 'Waiting for pickup readiness' : null;
-    const completedAt = closed && instant(({air:d.pickedUpAt,smp:d.deliveredAt,trl:d.backAt})[board]);
-    const updated = [completedAt,d.editedAt,d.lastEmailAt,d.replyAt,d.requestedAt,d.sheetAt].map(instant).filter(Boolean).sort((a,b)=>b-a)[0];
+    const completedAt = instant(({air:'Picked up',smp:'Delivered',trl:'Back'})[board]===status &&
+      ({air:d.pickedUpAt,smp:d.deliveredAt,trl:d.backAt})[board]);
+    const history=[['Requested',d.requestedAt],['Dispatch reply',d.replyAt],['Email received',d.lastEmailAt],
+      ['Inventory check',d.sheetAt],['Edited',d.editedAt],[status,completedAt]]
+      .map(([label,value])=>[label,instant(value)]).filter(([,at])=>at).sort((a,b)=>a[1]-b[1]);
+    const updated=history.at(-1)?.[1];
     const details = fields.flatMap(([,group])=>group.map(([field,name])=>[name,d[field]]));
     details.push(['Dispatch reply',[d.replyBy,d.replyNote].filter(Boolean).join(' · ')],['Email updates',d.emailNotes],['Last email',d.lastEmailSubject],['Return evidence',d.proof]);
     return {board,id:d.id,project,title:String(title),status,owner:d.driverName?.trim()||null,
-      closed,blocker,due,updated,completedAt:status==='Cancelled'?null:completedAt,notes:d.notes,
+      closed,blocker,due,updated,history,completedAt,notes:d.notes,
       alert:action?.k,reason:action?.t,details:details.filter(([,v])=>v),extra:[d.awb,d.pl,d.so,d.location,d.product,d.items,d.pickupLocation].join(' ')};
   }
   // A refresh replaces only the selected subscriptions, retaining their last successful reads.
