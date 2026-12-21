@@ -634,7 +634,7 @@ let screen = 'act';    // what is on screen: 'act' (needs action) or a board
 let STATUSES = AIR_STATUSES, LABEL = AIR_LABEL, TONE = AIR_TONE, GROUPS = AIR_GROUPS, FIELD_GROUPS = AIR_FIELDS;
 const COPY = {
   act: {title:'Needs action', icon:'bell', q:'PO, AWB, trailer, place…', list:'', add:'',
-    foot:'Everything on the Airport, NRV, Samples and Trailers boards that needs someone to act, most urgent first. Trailers are listed when they sit at LCL, the Market, Rite Pak or Provincial more than 2 days and nobody is on it. A row turns red when a release or request has waited 2 hours, a terminal closes within 2 hours, an appointment is within 2 hours, or the day has passed. Email news still moves a load forward after you use a button here.'},
+    foot:'Everything on the Airport, NRV, Samples and Trailers boards that needs someone to act, most urgent first. Trailers are listed when they sit at LCL, the Market, Rite Pak or Provincial more than 2 days and nobody is on it. A row turns red when a release or request has waited 2 hours with no reply from dispatch, a terminal closes within 2 hours, an appointment is within 2 hours, or the day has passed. Email news still moves a load forward after you use a button here.'},
   air: {title:'Airport pickups', icon:'plane', coll:'shipments', meta:'meta/sync', add:'Add shipment', q:'PO, AWB, vendor, driver…', list:'Today\'s list', unit:'shipment',
     foot:'Rows fill in from the Outlook Airport folder every 30 minutes. Anything a dispatcher changes is marked <b>edited</b>, and the email sync leaves it alone. Temp gun and notes are only ever filled in by people.',
     cols:['Status','PO · AWB','Vendor · product','Ready / released','Pickup','Deliver to','Driver']},
@@ -858,7 +858,7 @@ function rowHtml(d, i){
   const drv = drvCell(d);
   const tag = d.source === 'manual' ? '<span class="off">added by hand</span>' : (!d.onLatestList && isOpen(d) && d.status !== 'Off list - check' ? '<span class="off" title="Not on the latest AIR FREIGHT list">off list</span>' : '');
   return `<div class="row${lateCls(d)}${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
-    <div class="c-st">${statusChip(d, 'Status for PO ' + (d.po || d.awb || ''))}${whyHtml(d)}</div>
+    <div class="c-st">${statusChip(d, 'Status for PO ' + (d.po || d.awb || ''))}${whyHtml(d) || replyHtml(d)}</div>
     <div class="cell c-awb"><button class="awb" data-open aria-label="Open PO ${esc(d.po || d.awb || '')}">${poHtml(d)}</button><span class="po"><span class="k">AWB</span>${esc(d.awb || '—')}${tag}</span></div>
     <div class="cell c-what"><b>${esc(d.vendor || '—')}</b><span>${esc(d.product || '')}</span></div>
     <div class="cell c-time">${time}</div>
@@ -873,6 +873,11 @@ function rowHtml(d, i){
 const LATE = 2 * 3600e3;   // 2 hours: waiting since release or request, or time left before closing or an appointment
 const atTime = (day, t) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), t[0], t[1]);
 const stOf = (m, d) => d.status || (m === 'trl' ? 'Sitting' : m === 'smp' ? 'Requested' : m === 'farm' ? 'Scheduled' : 'Not ready yet');
+// Airport: how long our team took to answer the release email. A reply within 2 hours = followed up, so waiting no longer makes it late.
+function replyMs(d){ const rel = released(d), at = d.replyAt ? new Date(d.replyAt) : null; return rel && at && at - rel > -6e4 ? Math.max(0, at - rel) : null; }
+const followedUp = d => { const r = replyMs(d); return r != null && r <= LATE; };
+const replyText = d => replyMs(d) == null ? '' : [d.replyBy, d.replyNote].filter(Boolean).join(': ');
+const replyHtml = d => stOf('air', d) === 'Ready - not picked up' && followedUp(d) ? `<span class="why" title="${esc(replyText(d))}">Dispatch replied in ${dur(replyMs(d))}</span>` : '';
 // null = nothing to do. k: late | need | trl | check | old; t: why; s: sort (soonest deadline first, then longest wait)
 function urgent(m, d){
   // Trailers at LCL, Market or Provincial that nobody is on yet, longest first. Our own yards stay on the Trailers tab.
@@ -887,8 +892,10 @@ function urgent(m, d){
     if (st === 'Ready - not picked up') {
       const rel = released(d), w = rel ? now - rel : 0, nd = blank(d.driverName) ? ', no driver' : '';
       const shut = left != null && left <= 0 ? ' · closed for today' : '';
-      if (w >= LATE) return late(`Released ${dur(w)} ago${nd}${soon ? ' · ' + shuts : shut}`, soon ? left : 1e12 - w);
+      const ans = replyMs(d), ok = followedUp(d);
+      if (w >= LATE && !ok) return late(`Released ${dur(w)} ago${ans != null ? ', dispatch replied after ' + dur(ans) : nd}${soon ? ' · ' + shuts : shut}`, soon ? left : 1e12 - w);
       if (soon) return late(shuts + nd, left);
+      if (ok) return need(`Dispatch replied in ${dur(ans)}${nd}${shut}`, -w);
       return need((rel ? `Released ${dur(w)} ago` : 'Released') + nd + shut, -w);
     }
     if (st === 'Driver dispatched' || st === 'Driver at airport') {
@@ -995,7 +1002,7 @@ function quick(q, m, id){
   if (q === 'cancel') return apply(m, id, {status:'Cancelled'}, {status:true}, `${n}: cancelled`);
 }
 const ACT_ROW = {
-  late: {title:'Late', note:'Waited 2 hours, closing or due within 2 hours, or the day has passed.'},
+  late: {title:'Late', note:'Waited 2 hours with no reply, closing or due within 2 hours, or the day has passed.'},
   need: {title:'Needs a driver or a reply', note:'Due today, with time left.'},
   trl: {title:'Trailers to get back', note:'At LCL, the Market, Rite Pak or Provincial more than 2 days, and nobody is on it yet.'},
   check: {title:'Check', note:'Something is wrong with these. Sort it out, then set what happened.'},
@@ -1007,7 +1014,7 @@ function actRow({m, d, u}){
     : qbtn('assign', blank(d.driverName) ? 'Assign driver' : 'Change driver', blank(d.driverName)) + qbtn('picked', m === 'smp' ? 'Out for delivery' : 'Picked up') + qbtn('arrived', m === 'smp' ? 'Delivered' : 'Arrived') + (u.k === 'check' ? qbtn('cancel', 'Cancelled') : '');
   const where = m === 'trl' ? d.location : m === 'air' ? [d.vendor, d.pickupLocation && 'at ' + d.pickupLocation].filter(Boolean).join(' ') : m === 'farm' ? d.place : (d.items ? prod(d.items) : d.kind);
   const p = pDate(d), when = m !== 'air' && m !== 'trl' && p ? p.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) : '';
-  const sub = [m === 'trl' ? d.sinceText && 'since ' + d.sinceText : m === 'smp' ? d.title : prod(d.product), when, m === 'farm' && d.readyNote, m === 'smp' && d.requestedBy && 'asked by ' + d.requestedBy, d.driverName && 'driver ' + d.driverName + (d.truck ? ', truck ' + d.truck : '')].filter(Boolean).join(' · ');
+  const sub = [m === 'trl' ? d.sinceText && 'since ' + d.sinceText : m === 'smp' ? d.title : prod(d.product), when, m === 'air' && replyText(d), m === 'farm' && d.readyNote, m === 'smp' && d.requestedBy && 'asked by ' + d.requestedBy, d.driverName && 'driver ' + d.driverName + (d.truck ? ', truck ' + d.truck : '')].filter(Boolean).join(' · ');
   const ref = m === 'air' ? (d.awb ? 'AWB ' + d.awb : '') : m === 'farm' ? (d.pl ? 'Load ' + d.pl.replace(/^JB-/, '') : '') : String(d.so || '');
   return `<div class="arow${u.k === 'late' ? ' late' : ''}" data-m="${m}" data-id="${esc(d.id)}">
     <span class="why${u.k === 'late' ? ' late' : ''}">${esc(u.t)}</span>
@@ -1294,6 +1301,7 @@ function trailHtml(d){
   if (d.announcedBy) li.push(['Booked', `${esc(d.announcedBy)}${d.lastEmailSubject ? `<small>${esc(d.lastEmailSubject.replace(/^((RE|FW|FWD):\s*)+/i, ''))}</small>` : ''}`]);
   if (d.releasedBy || d.releaseDate) li.push(['Released', `<span class="mono">${esc([d.releaseDate, d.releaseTime].filter(Boolean).join(' ') || '—')}</span>${d.releasedBy ? `<small>by ${esc(d.releasedBy)}</small>` : ''}`]);
   if (d.pickedUpAt) li.push(['Picked up', `<span class="mono">${esc(d.pickedUpAt)}</span>${d.pickedUpBy || d.deliveredTo ? `<small>${esc([d.pickedUpBy && 'by ' + d.pickedUpBy, d.deliveredTo && 'to ' + d.deliveredTo].filter(Boolean).join(' · '))}</small>` : ''}`]);
+  if (mode === 'air' && replyText(d)) li.push(['Dispatch reply', esc(replyText(d))]);
   if (d.emailNotes) li.push(['Updates', esc(d.emailNotes)]);
   if (d.lastEmailFrom) li.push(['Last email', `${esc(d.lastEmailFrom)}<small>${esc(fmtWhen(d.lastEmailAt))}${d.lastEmailSubject ? ' · ' + esc(d.lastEmailSubject) : ''}</small>`]);
   if (!li.length) return `<p class="dw-what">No emails about this ${C().unit} yet.</p>`;
