@@ -400,6 +400,18 @@ dialog.drawer.in::backdrop{opacity:1}
   *,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important;scroll-behavior:auto!important}
 }
 </style>
+<style>
+  .page[hidden],#overview[hidden]{display:none!important}
+  html:has(#overview:not([hidden])){scrollbar-gutter:auto}
+  #gate{background:radial-gradient(ellipse at 70% 0%,#242445,transparent 55%),#0b0e14;color-scheme:dark;overflow:auto}
+  #gate .gate-card{--canvas:#0b0e14;--surface:#131822;--line:#303949;--line-strong:#444e65;--ink:#f3f6fc;--ink-2:#b9c2d3;--accent:#b1b4ff;--on-accent:#131822;--warn:#ffcc7a;--ok:#65dfb0;border-radius:16px;box-shadow:0 18px 80px #0004}
+  #gate .gate-card h1{font:600 24px/1.5 system-ui,sans-serif}
+  #gate h1 svg,#gate a{color:#b1b4ff}
+  #gate a{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;font-size:14px}
+  #overview-back{margin-top:12px}
+</style>
+<script src="work-model.js"></script>
+<script src="dashboard.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -418,7 +430,9 @@ dialog.drawer.in::backdrop{opacity:1}
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
 </svg>
 
-<div class="page">
+<div id="overview" hidden></div>
+<div class="page" id="dispatch" hidden>
+  <button class="btn" id="overview-back">← Overview</button>
   <header class="top">
     <div class="brand"><svg class="i" id="brand-i"><use href="#i-plane"/></svg><h1 id="brand-t">NRV Dash</h1></div>
     <nav class="seg modes" id="modes" aria-label="Board">
@@ -480,6 +494,7 @@ dialog.drawer.in::backdrop{opacity:1}
   <div class="gate-card">
     <h1><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg>NRV Dash</h1>
     <p id="gate-p">Loading…</p>
+    <a href="demo.html">Preview with sample data ↗</a>
     <form id="gate-f" hidden>
       <label id="g-email-l" hidden>Admin email<input id="g-email" type="email" autocomplete="username"></label>
       <label id="g-link-l" hidden>Link from the reset email (paste it here)<input id="g-link" type="url" autocomplete="off" placeholder="https://…"></label>
@@ -1054,7 +1069,7 @@ const qk = $('qk'), qf = $('qk-f');
 let qkDone = null;
 qf.addEventListener('submit', e => { e.preventDefault(); if (qkDone && qkDone() !== false) qk.close(); });
 qk.addEventListener('click', e => { if (e.target === qk || e.target.closest('[data-x]')) qk.close(); });
-const recent = () => { try { return JSON.parse(localStorage.getItem('ap-drivers') || '[]'); } catch { return []; } };
+let recentDrivers = []; // Driver names stay in this signed-in session.
 function askDriver(m, d){
   let pick = d.driverName || '', truckTouched = false;
   const types = [...new Set(roster.trucks.map(x => x.t || 'Other'))];
@@ -1070,7 +1085,7 @@ function askDriver(m, d){
     const s = inp.value.trim(), lo = s.toLowerCase(), hit = roster.drivers.filter(x => x.n.toLowerCase().includes(lo));
     const b = (n, sub) => `<button type="button" class="pick" data-n="${esc(n)}" aria-pressed="${n === pick}"><span>${esc(n)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
     const sub = x => [x.c, x.u].filter(Boolean).join(' · ');
-    const rec = s ? [] : recent().map(n => roster.drivers.find(x => x.n === n) || {n}).slice(0, 4);
+    const rec = s ? [] : recentDrivers.map(n => roster.drivers.find(x => x.n === n) || {n}).slice(0, 4);
     const own = pick && !s && !roster.drivers.some(x => x.n === pick) && !rec.some(x => x.n === pick) ? b(pick, 'named now') : '';
     const typed = s && !hit.some(x => x.n.toLowerCase() === lo) ? b(s, 'use this name') : '';
     $('qk-l').innerHTML = own + (rec.length ? '<h3>Recent</h3>' + rec.map(x => b(x.n, sub(x))).join('') + '<h3>All drivers</h3>' : '') + hit.filter(x => !rec.some(y => y.n === x.n)).map(x => b(x.n, sub(x))).join('') + typed;
@@ -1087,7 +1102,7 @@ function askDriver(m, d){
     const st = stOf(m, d), patch = {driverName: pick, truck: sel.value}, man = {driverName:true, truck:true};
     const to = {air: ['Ready - not picked up','Off list - check'].includes(st) && 'Driver dispatched', farm: ['Scheduled','Check'].includes(st) && 'Driver assigned', smp: ['Requested','Check'].includes(st) && 'Acknowledged', trl: ['Sitting','Asked LCL'].includes(st) && 'Driver assigned'}[m];
     if (to) { patch.status = to; man.status = 'quick'; }
-    try { localStorage.setItem('ap-drivers', JSON.stringify([pick, ...recent().filter(n => n !== pick)].slice(0, 6))); } catch {}
+    recentDrivers = [pick, ...recentDrivers.filter(n => n !== pick)].slice(0, 6);
     apply(m, d.id, patch, man, `${nameOf(m, d)}: ${pick}${sel.value ? ', truck ' + sel.value : ''}`);
   };
   qk.showModal();
@@ -1506,20 +1521,63 @@ setMode('act', true);   // the board always opens on what needs doing
 /* ---------- data: Firebase, handed over by the sign-in module below ---------- */
 (async () => {
   db = await new Promise(r => { window.__pickupsDb = r; });
-  for (const m of ['air', 'farm', 'smp', 'trl']) {
-    db.collection(COPY[m].coll).onSnapshot(snap => {
-      store[m] = new Map(snap.docs.map(s => [s.id, Object.assign({id: s.id}, s.data())]));
-      loaded[m] = true;
-      if (mode === m) docs = store[m];
-      if (screen === 'act' || screen === m) render(); else sideInfo();
-      if (mode === m) refreshDrawer();
-    }, err => { if (mode === m) $('sync-t').textContent = 'Could not load ' + COPY[m].unit + 's: ' + (err?.message || err); });
-    db.doc(COPY[m].meta).onSnapshot(s => { metas[m] = s.exists ? s.data() : null; if (mode === m) meta = metas[m]; if (screen === 'act' || screen === m) syncLine(); if (m === 'trl' && screen === m) render(); }, () => {});
+  const overview = $('overview'), dispatch = $('dispatch');
+  const boards = Object.keys(store);
+  const overviewApp = mountDashboard(overview, {
+    role: db.role,
+    projects: Object.fromEntries(boards.map(m => [m, COPY[m].title])),
+    signOut: () => $('signout').click(),
+    openSource(item) {
+      overview.hidden = true;
+      dispatch.hidden = false;
+      setMode(item?.board || 'act');
+      window.scrollTo(0, 0);
+      $('overview-back').focus();
+      if (item && docs.has(item.id)) openDrawer('edit', item.id);
+    },
+    subscribe(m, ok, fail) {
+      // One authorized subscription per collection feeds both the overview and dispatch.
+      let confirmed = false;
+      return db.collection(COPY[m].coll).onSnapshot(snap => {
+        if (snap.fromCache) {
+          if (confirmed && !snap.pending) fail({code:'unavailable'});
+          return;
+        }
+        confirmed = true;
+        store[m] = new Map(snap.docs.map(s => [s.id, {...s.data(), id:s.id}]));
+        loaded[m] = true;
+        if (mode === m) docs = store[m];
+        ok(() => [...store[m].values()].map(d => WorkModel.adapt(m, d, {
+          project:COPY[m].title, status:stOf(m,d), action:urgent(m,d), time:noteTime, fields:SETS[m][4]
+        })));
+        if (!dispatch.hidden) {
+          if (screen === 'act' || screen === m) render(); else sideInfo();
+          if (mode === m) refreshDrawer();
+        }
+      }, err => {
+        if (['permission-denied','unauthenticated'].includes(err?.code)) {
+          store[m].clear(); loaded[m] = false;
+          if (mode === m && drawer) { drawer=null; dw.close(); $('dw-in').replaceChildren(); }
+          render();
+        }
+        fail(err);
+      });
+    }
+  });
+  overview.hidden = false;
+  document.title = 'NRV Dash – Overview';
+  $('overview-back').onclick = () => {
+    dispatch.hidden = true;
+    document.title = 'NRV Dash – Overview';
+    overviewApp.show();
+  };
+  for (const m of boards) {
+    db.doc(COPY[m].meta).onSnapshot(s => { metas[m] = s.exists ? s.data() : null; if (mode === m) meta = metas[m]; if (!dispatch.hidden) { if (screen === 'act' || screen === m) syncLine(); if (m === 'trl' && screen === m) render(); } }, () => {});
   }
   db.doc('meta/roster').onSnapshot(s => setRoster(s.exists ? s.data() : null), () => {});
 })();
 // keep "released … ago" and closing times current
-setInterval(() => { if (!document.querySelector('#list [data-st]:focus')) render(); syncLine(); }, 60000);
+setInterval(() => { if ($('dispatch').hidden) return; if (!document.querySelector('#list [data-st]:focus')) render(); syncLine(); }, 60000);
 
 addEventListener('claude:export', e => e.detail.setRows('#list', [...docs.values()].filter(matches).sort(sortRows).map(d => mode === 'trl' ? ({
   Trailer: d.trailer, Status: d.status, Location: d.location, Type: d.kind, 'Days sitting': d.days, Since: d.sinceText, 'Last seen on': d.sheetAt, 'Where it is now': d.movedTo, 'How we know': d.proof,
@@ -1622,6 +1680,7 @@ $('w-out').addEventListener('click', () => signOut(auth));
 $('signout').addEventListener('click', () => signOut(auth).then(() => location.reload()));
 
 async function check(user){
+  if (!user && started) { location.reload(); return; }
   if (!user) { gate('', 'form'); setAdmin(adminMode); return; }
   const isAdmin = user.email?.toLowerCase() === ADMIN;
   if (isAdmin && !user.emailVerified) {
@@ -1636,7 +1695,8 @@ async function check(user){
   if (started) return; started = true;
   const by = () => auth.currentUser?.email === TEAM ? 'team' : (auth.currentUser?.email || '');
   window.__pickupsDb({
-    collection: c => ({ onSnapshot: (ok, bad) => onSnapshot(collection(fs, c), s => ok({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }), bad) }),
+    role: isAdmin ? 'admin' : 'team',
+    collection: c => ({ onSnapshot: (ok, bad) => onSnapshot(collection(fs, c), {includeMetadataChanges:true}, s => ok({ fromCache:s.metadata.fromCache, pending:s.metadata.hasPendingWrites, docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }), bad) }),
     doc: p => { const r = doc(fs, p); return {
       onSnapshot: (ok, bad) => onSnapshot(r, s => ok({ exists: s.exists(), data: () => s.data() }), bad),
       update: patch => updateDoc(r, Object.assign({}, patch, { editedBy: by() })),

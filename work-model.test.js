@@ -1,0 +1,103 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {select,adapt,deadline,isoDay,shift} = require('./work-model.js');
+const sample = require('./sample.js');
+const now = new Date(2026,2,8,12,15);
+const records = sample.records(now);
+const run = options => select(records,options,now);
+const ids = result=>result.queue.map(i=>i.id);
+
+test('overview totals, overlaps, order and undated work',()=>{
+  assert.deepEqual(run().counts,{overdue:2,dueToday:3,blocked:2,open:7});
+  assert.deepEqual(ids(run()),[101,102,103,105,104,106,107].map(n=>'W-'+n));
+  assert.deepEqual(ids(run({metric:'closed'})),['W-108']);
+  assert.deepEqual(ids(run({metric:'blocked'})),['W-101','W-103']);
+  assert.deepEqual(run({metric:'overdue'}).counts, run().counts);
+  assert.equal(run({metric:''}).queue.length,7);
+});
+test('owner, project, ID, title and search scope before metrics',()=>{
+  assert.deepEqual(run({owner:'Ari'}).counts,{overdue:1,dueToday:2,blocked:2,open:4});
+  assert.deepEqual(ids(run({board:'launch',owner:'Ari'})),['W-103','W-106']);
+  assert.deepEqual(ids(run({query:'operations'})),['W-101','W-102','W-105']);
+  assert.deepEqual(ids(run({query:'W-104'})),['W-104']);
+  assert.deepEqual(ids(run({query:'archived'})),['W-107']);
+  assert.deepEqual(ids(run({query:'lee'})),['W-102','W-105']);
+  assert.equal(run({query:'nonexistent'}).counts.open,0);
+  assert.equal(run({board:'reports',metric:'blocked'}).queue.length,0);
+  assert.equal(run({board:'reports'}).queue.length,2);
+});
+test('earlier timed deadlines are overdue and due today, date-only deadlines last through midnight',()=>{
+  const day=isoDay(now);
+  const rows=[{id:'a',due:deadline(day,[9,0])},{id:'b',due:deadline(day)},
+    {id:'c',due:deadline(day,[10,0]),closed:true}];
+  assert.deepEqual(select(rows,{},now).counts,{overdue:1,dueToday:2,blocked:0,open:2});
+  assert.equal(select(rows,{},new Date(day+'T23:59:59.999')).counts.overdue,1);
+  assert.equal(select(rows,{},new Date(isoDay(shift(now,1))+'T00:00')).counts.overdue,2);
+  assert.equal(deadline('2026-02-30'),null);
+  assert.equal(deadline('2026-03-08T11:00:00'),null);
+  assert.equal(+deadline('2026-03-08T10:00:00-04:00'),Date.UTC(2026,2,8,14));
+});
+test('live board dates, response alerts, closed states, missing values and document identity',()=>{
+  const item=(board,d,status,action)=>adapt(board,{id:'A',...d},{project:board,status,action,fields:[],time:()=>[9,15]});
+  const appt=item('farm',{pickupDate:isoDay(now),readyNote:'appt 9:15'},'Scheduled');
+  assert.equal(appt.due.getHours(),9);
+  assert.equal(item('farm',{pickupDate:isoDay(now),readyNote:'Ready 9:15'},'Scheduled').due,isoDay(now));
+  const air=item('air',{},'Ready - not picked up',{k:'late',t:'Waiting'});
+  assert.equal(air.due,null);
+  const trl=item('trl',{},'Sitting');
+  assert.equal(trl.owner,null);
+  const smp=item('smp',{dueDate:isoDay(now)},'Check',{k:'check',t:'Check dispatch'});
+  const result=select([appt,air,trl,smp],{},now);
+  assert.deepEqual(result.counts,{overdue:2,dueToday:2,blocked:1,open:4});
+  assert.equal(new Set(result.queue.map(i=>i.key)).size,4);
+  assert.equal(item('smp',{deliveredAt:'Dec 12'},'Delivered').completedAt,null);
+  assert.ok(item('smp',{deliveredAt:now.toISOString()},'Delivered').completedAt);
+  assert.equal(item('trl',{backAt:now.toISOString()},'Cancelled').completedAt,null);
+  assert.equal(item('farm',{},'At warehouse').closed,true);
+  assert.equal(item('air',{},'Picked up').closed,true);
+  assert.equal(item('farm',{},'Past - no update').closed,true);
+});
+
+test('refresh deduplicates, retains stale data, retries one source, ignores old callbacks and drops denied rows',()=>{
+  const sources={a:{},b:{}}, requests=[];
+  const reload=require('./work-model').connect(sources,(board,ok,fail)=>{
+    const r={board,ok,fail};
+    requests.push(r);
+    return ()=>r.stopped=true;
+  },()=>{});
+  reload(['a','b']); reload(['a','b']);
+  assert.equal(requests.length,2);
+  requests[0].ok(['first']); requests[1].fail({code:'unavailable'});
+  assert.equal(sources.b.items,undefined);
+  assert.equal(sources.b.error,'Refresh failed');
+  reload(['b']);
+  assert.ok(requests[1].stopped);
+  assert.equal(requests[0].stopped,undefined);
+  requests[2].ok([]);
+  assert.deepEqual(sources.b.items(),[]);
+  const date=sources.a.success;
+  reload(['a']);
+  assert.deepEqual(sources.a.items(),['first']);
+  requests[0].ok(['ignore']);
+  requests[3].fail({code:'unavailable'});
+  assert.equal(sources.a.success,date);
+  assert.deepEqual(sources.a.items(),['first']);
+  reload(['a']); requests[4].fail({code:'permission-denied'});
+  assert.equal(sources.a.items,null);
+  assert.equal(sources.a.error,'Access denied');
+  reload(['a']);requests[5].ok(['new']);
+  assert.deepEqual(sources.a.items(),['new']);
+  assert.equal(sources.a.error,undefined);
+});
+test('a silent source times out and then recovers',async()=>{
+  const sources={a:{}};
+  let reply;
+  const reload=require('./work-model').connect(sources,(_,ok)=>{reply=ok},()=>{},5);
+  reload(['a']);
+  await new Promise(resolve=>setTimeout(resolve,15));
+  assert.equal(sources.a.loading,false);
+  assert.equal(sources.a.error,'Refresh failed');
+  reply([]);
+  assert.deepEqual(sources.a.items(),[]);
+  assert.equal(sources.a.error,undefined);
+});

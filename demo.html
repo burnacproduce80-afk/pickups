@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NRV Dash · Sample data</title>
+  <style>body{margin:0;background:#0b0e14}</style>
+</head>
+<body>
+  <div id="overview"></div>
+  <script src="work-model.js"></script>
+  <script src="sample.js"></script>
+  <script src="dashboard.js"></script>
+  <script>
+    const now = new Date();
+    const records = sampleData.records(now);
+    const dash = mountDashboard(document.getElementById('overview'),{
+      projects:sampleData.projects, user:'Ari', demo:true, events:sampleData.events(now),
+      subscribe(board,ok) {
+        const timer = setTimeout(()=>ok(records.filter(i=>i.board===board)),250);
+        return ()=>clearTimeout(timer);
+      }
+    });
+  </script>
+</body>
+</html>

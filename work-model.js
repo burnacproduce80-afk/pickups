@@ -1,0 +1,94 @@
+// Calendar days are local strings. Only timestamps with an explicit offset represent instants.
+const WorkModel = (() => {
+  const isoDay = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+  function shift(d,n) { return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12); }
+  function instant(value) {
+    if (value?.toDate) value = value.toDate();
+    if (value instanceof Date) return Number.isFinite(+value) ? value : null;
+    return typeof value === 'string' && /T.*(Z|[+-]\d\d:?\d\d)$/i.test(value) && isFinite(Date.parse(value)) ? new Date(value) : null;
+  }
+  function deadline(day, time) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(day)) return instant(day);
+    const date = new Date(day+'T12:00:00');
+    if (isoDay(date) !== day) return null;
+    if (!time || time[0]>23 || time[1]>59) return day;
+    date.setHours(...time,0,0);
+    return date;
+  }
+  const levels = ['Urgent','High','Normal','Low'];
+  function classify(item, now) {
+    const today = isoDay(now), timed = item.due instanceof Date;
+    const day = timed ? isoDay(item.due) : item.due;
+    const end = timed ? +item.due : day ? +new Date(day+'T23:59:59.999') : Infinity;
+    const open = !item.closed;
+    const overdue = open && (timed ? end < +now : !!day && day < today);
+    const dueToday = open && day === today;
+    const blocked = open && !!item.blocker;
+    const priority = item.priority || (overdue || item.alert === 'late' ? 'Urgent' : blocked || item.alert ? 'High' : 'Normal');
+    const rank = overdue ? 0 : blocked ? 1 : dueToday ? 2 : day ? 3 : 4;
+    return {...item, key:item.board+'/'+item.id, priority, day, end, overdue, dueToday, blocked, open, rank};
+  }
+  const order = (a,b) => a.rank-b.rank || a.end-b.end || levels.indexOf(a.priority)-levels.indexOf(b.priority) || a.id.localeCompare(b.id) || a.key.localeCompare(b.key);
+  function select(items, {board,owner,query='',metric,sort,reverse}={}, now=new Date()) {
+    const term = query.trim().toLowerCase();
+    const base = items.filter(i => (!board || board===i.board) && (!owner || owner===(i.owner||'Unassigned')) &&
+      (!term || [i.id,i.title,i.project,i.owner||'Unassigned',i.extra].join(' ').toLowerCase().includes(term)))
+      .map(i=>classify(i,now)).sort(order);
+    const counts = {};
+    for (const k of ['overdue','dueToday','blocked','open']) counts[k]=base.filter(i=>i[k]).length;
+    const queue = base.filter(i=>metric==='action' ? i.alert : i[metric||'open']);
+    if (sort) queue.sort((a,b)=>{
+      const diff = sort==='due' ? a.end-b.end : sort==='priority' ? levels.indexOf(a.priority)-levels.indexOf(b.priority)
+        : String(a[sort]||'Unassigned').localeCompare(String(b[sort]||'Unassigned'));
+      return (reverse ? -diff : diff) || order(a,b);
+    });
+    return {base,counts,queue};
+  }
+  function adapt(board, d, {project, status, action, time, fields}) {
+    const title = board==='trl' ? 'Trailer '+(d.trailer||d.unit||d.id) : board==='smp' ? d.deliverTo||d.title||d.so||d.id :
+      [d.po && 'PO '+d.po, board==='air' ? d.vendor||d.pickupLocation : d.place].filter(Boolean).join(' · ') || d.awb || d.pl || d.id;
+    // Ready times are not deadlines. Only explicit appointments and delivery dates qualify.
+    const due = board==='farm' ? deadline(d.pickupDate, /appoint|appt/i.test(d.readyNote) && time(d.readyNote))
+      : board==='smp' ? deadline(d.dueDate,time(d.dueNote)) : null;
+    const closed = ['Back','Picked up','At warehouse','Delivered','Cancelled','Past - no update'].includes(status);
+    const blocker = ['Check','Off list - check','Arrived - not ready','Not ready yet'].includes(status) ?
+      action?.t || 'Waiting for pickup readiness' : null;
+    const completedAt = closed && instant(({air:d.pickedUpAt,smp:d.deliveredAt,trl:d.backAt})[board]);
+    const updated = [completedAt,d.editedAt,d.lastEmailAt,d.replyAt,d.requestedAt,d.sheetAt].map(instant).filter(Boolean).sort((a,b)=>b-a)[0];
+    const details = fields.flatMap(([,group])=>group.map(([field,name])=>[name,d[field]]));
+    details.push(['Dispatch reply',[d.replyBy,d.replyNote].filter(Boolean).join(' · ')],['Email updates',d.emailNotes],['Last email',d.lastEmailSubject],['Return evidence',d.proof]);
+    return {board,id:d.id,project,title:String(title),status,owner:d.driverName?.trim()||null,
+      closed,blocker,due,updated,completedAt:status==='Cancelled'?null:completedAt,notes:d.notes,
+      alert:action?.k,reason:action?.t,details:details.filter(([,v])=>v),extra:[d.awb,d.pl,d.so,d.location,d.product,d.items,d.pickupLocation].join(' ')};
+  }
+  // A refresh replaces only the selected subscriptions, retaining their last successful reads.
+  function connect(sources, subscribe, notify, timeout=15000) {
+    return function reload(list) {
+      if (list.some(b=>sources[b].active && sources[b].loading)) return;
+      for (const b of list) {
+        const prev=sources[b];
+        prev.stop?.();clearTimeout(prev.timer);
+        const s=sources[b]={active:true,items:prev.items,success:prev.success,loading:true};
+        const update=(items,error,denied)=>{
+          if (s!==sources[b]) return;
+          const announce=s.loading || !!error || !!s.error;
+          clearTimeout(s.timer);
+          s.loading=false;s.error=error;
+          if (denied) {s.items=null;s.success=null;}
+          if (items) {s.items=items;s.success=new Date();}
+          notify(announce);
+        };
+        const fail=e=>{
+          const denied=['unauthenticated','permission-denied'].includes(e?.code);
+          update(null,denied?'Access denied':'Refresh failed',denied);
+        };
+        s.timer=setTimeout(fail,timeout);
+        try { s.stop=subscribe(b,items=>update(typeof items==='function'?items:()=>items),fail); }
+        catch (e) { fail(e); }
+      }
+      notify(false);
+    };
+  }
+  return {isoDay,shift,instant,deadline,classify,select,adapt,levels,connect};
+})();
+if (typeof module !== 'undefined') module.exports = WorkModel;
