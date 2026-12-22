@@ -11,6 +11,7 @@ This is a static HTML, CSS and JavaScript application. Serve this directory over
 - **Needs action** shows the reason each record was flagged. Airport, NRV pick ups, Samples and Trailers open the corresponding filtered lists.
 - **Open by type** shows the distribution of open work for the current search, type and driver. Hover over a segment or focus a legend entry to see its percentage. Select a segment or label to open that queue. The counts on the left always cover the full dispatch workspace.
 - The dashboard opens on **Needs action**. Each load has next-step buttons (Assign driver, Picked up, Arrived and so on), the same ones as on the dispatch boards, with Undo.
+- Click the **status** of any load, open or closed, to pick another one. **Finished** statuses complete the load, and picking an open status brings it back. The email sync leaves a status picked this way alone.
 - Light mode is the default. **Dark mode** saves one choice on this device for the sign-in, the Overview and the boards.
 
 - Hover over a metric, board, driver, status or work item to preview the matching work. Use the chevron for quick details, or open the title for notes, activity and source fields. Click a metric or board to widen and filter the queue.
@@ -36,7 +37,7 @@ The overview derives urgency from deadlines, blockers and the existing Needs act
 
 ## Integration points
 
-- `index.html` provides authorized board snapshots and source navigation to `mountDashboard`. The overview itself receives no database write API: its next-step buttons call `act(item, step)`, which runs the same code as the dispatch boards.
+- `index.html` provides authorized board snapshots and source navigation to `mountDashboard`. The overview itself receives no database write API: its next-step buttons call `act(item, step)` and its status menu calls `setStatus(item, status)`, which run the same code as the dispatch boards.
 - `work-model.js` maps board fields, classifies deadlines and manages refreshes. Add a reliable NRV warehouse arrival timestamp there when available.
 - `dashboard.js` renders the accessible queue, filters, detail panel, schedule and chart. Provide authorized calendar events through the events option, linked to a board and record key as in `sample.js`. Live schedules currently use deadlines.
 - `dashboard.css` is scoped to the overview. `dispatch.css` styles the dispatch boards and sign-in with the same colours.

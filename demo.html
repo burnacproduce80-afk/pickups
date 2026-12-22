@@ -27,8 +27,17 @@
       i.alert=i.blocker=null;i.reason='';i.steps=i.closed?[]:i.steps.filter(s=>s[0]!==q);i.updated=new Date();
       send[i.board]();
     }
+    const done=['Picked up','Delivered','At warehouse','Back','Cancelled'];
+    const menu={air:['Not ready yet','Driver dispatched','Picked up','Cancelled'],farm:['Scheduled','Driver assigned','Picked up - on the way','At warehouse','Cancelled'],
+      smp:['Requested','Check','Out for delivery','Delivered','Cancelled'],trl:['Sitting','Asked LCL','Back']};
+    for (const r of records) r.statuses=menu[r.board]?.map(s=>[s,s,done.includes(s)]);
+    function setStatus(item,status) {
+      const i=records.find(r=>r.id===item.id&&r.board===item.board);
+      Object.assign(i,{status,closed:done.includes(status),alert:null,blocker:null,reason:'',steps:[],updated:new Date()});
+      send[i.board]();
+    }
     const dash = mountDashboard(document.getElementById('overview'),{
-      projects, events, user:'Ari', demo:true, act,
+      projects, events, user:'Ari', demo:true, act, setStatus,
       subscribe(board,ok) {
         send[board]=()=>ok(records.filter(i=>i.board===board));
         const timer = setTimeout(send[board],250);

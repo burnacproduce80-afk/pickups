@@ -627,6 +627,17 @@ function quick(q, m, id){
   if (q === 'no') return apply(m, id, {status: m === 'air' ? 'Ready - not picked up' : 'Check'}, {status:'quick'}, `${n}: ${m === 'air' ? 'still to pick up' : 'moved to Check'}`);
   if (q === 'cancel') return apply(m, id, {status:'Cancelled'}, {status:true}, `${n}: cancelled`);
 }
+// Any status, picked by hand on the Overview. Final like the boards' own menu, with the finish time filled in and Undo.
+function setStatus(m, id, st){
+  const d = store[m].get(id); if (!d || !SETS[m][0].includes(st) || stOf(m, d) === st) return;
+  const patch = {status: st}, man = {status: true};
+  if (['Picked up','Picked up - on the way'].includes(st) && blank(d.pickedUpAt)) patch.pickedUpAt = stamp();
+  if (st === 'Delivered' && blank(d.deliveredAt)) { patch.deliveredAt = stamp(); man.deliveredAt = true; }
+  if (st === 'Asked LCL') patch.askedAt = stamp();
+  if (st === 'Back') { patch.backAt = new Date().toISOString(); patch.proof = 'Marked back by dispatch'; man.backAt = man.proof = true; }
+  apply(m, id, patch, man, `${nameOf(m, d)}: ${SETS[m][1][st].toLowerCase()}`);
+}
+const statusMenu = m => SETS[m][0].map(s => [s, SETS[m][1][s], CLOSED.includes(s)]);
 const ACT_ROW = {
   late: {title:'Late', note:'Waited 2 hours with no reply, closing or due within 2 hours, or the day has passed.'},
   need: {title:'Needs a driver or a reply', note:'Due today, with time left.'},
@@ -1147,6 +1158,7 @@ themeLabel();
     role: db.role,
     dark: isDark(), onTheme: setTheme,
     act: (item, q) => quick(q, item.board, item.id),
+    setStatus: (item, st) => setStatus(item.board, item.id, st),
     // Oldest of the four email checks, so the time shown is true for every board.
     emailCheck: () => { const t = boards.map(m => metas[m]?.syncedAt).filter(Boolean).sort((a, b) => new Date(a) - new Date(b))[0]; return t ? new Date(t) : null; },
     projects: Object.fromEntries(boards.map(m => [m, COPY[m].title])),
@@ -1173,7 +1185,7 @@ themeLabel();
         if (mode === m) docs = store[m];
         ok(() => [...store[m].values()].map(d => Object.assign(WorkModel.adapt(m, d, {
           project:COPY[m].title, status:stOf(m,d), action:urgent(m,d), time:noteTime, fields:SETS[m][4]
-        }), {steps: nextSteps(m, d)})));
+        }), {steps: nextSteps(m, d), statuses: statusMenu(m)})));
         if (!dispatch.hidden) {
           if (screen === 'act' || screen === m) render(); else sideInfo();
           if (mode === m) refreshDrawer();

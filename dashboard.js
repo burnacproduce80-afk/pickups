@@ -43,6 +43,7 @@ function mountDashboard(host, config) {
   const freight=boards.includes('air');
   const metrics={overdue:'Overdue',dueToday:'Due today',blocked:'Blocked',open:'Open work'};
   const names={overview:'Overview',mine:'My work',health:'Workload',agenda:'Coming up',action:'Needs action',closed:'Closed',...projects,...(freight?{air:'Airport'}:{})};
+  let picking=0, redraw; // a status menu in use
   const prefKey='nrv.dashboard.v1.'+(demo?freight?'dispatch-demo':'sample':config.role);
   let prefs={};
   try { prefs=JSON.parse(localStorage.getItem(prefKey))||{}; } catch {}
@@ -207,6 +208,13 @@ function mountDashboard(host, config) {
   }
   const avatar=name=>`<span aria-hidden="true" class="avatar a${name?name.charCodeAt(0)%3:3}">${esc(name?name.split(/\s+/).slice(0,2).map(s=>s[0]).join(''):'–')}</span>`;
   const badge=i=>`<span class="badge ${i.blocked?'warning':i.status==='Ready - not picked up'?'hot':i.status==='Cancelled' || i.status==='Past - no update'?'':i.closed?'good':['In progress','Driver assigned','Driver dispatched','Out for delivery','Released'].includes(i.status)?'dispatched':''}">${esc(i.status)}</span>`;
+  // The status itself is a menu: every status of that board, with the ones that finish a load grouped.
+  const statusPick=i=>{
+    if (!i.statuses || !config.setStatus) return badge(i);
+    const group=(done,name)=>`<optgroup label="${name}">${i.statuses.filter(s=>!!s[2]===done).map(([value,text])=>
+      `<option value="${esc(value)}" ${value===i.status?'selected':''}>${esc(text)}</option>`).join('')}</optgroup>`;
+    return `<span class="status-pick" title="Change status">${badge(i)}${icon('down')}<select data-set="${esc(i.key)}" aria-label="Status of ${esc(i.title)}">${group(false,'Open')}${group(true,'Finished')}</select></span>`;
+  };
   const priority=i=>`<span class="priority p${levels.indexOf(i.priority)}"><i></i>${i.priority}</span>`;
   const steps=i=>(i.steps||[]).map(([q,name,main])=>`<button class="step${main?' main':''}" data-act="${q}" data-for="${esc(i.key)}" aria-label="${esc(name+', '+i.title)}">${esc(name)}</button>`).join('');
   const openBtn=(i,html)=>`<button data-key="${esc(i.key)}">${html}</button>`;
@@ -234,7 +242,7 @@ function mountDashboard(host, config) {
           ${state.metric==='action'&&i.reason?`<small class="reason" id="reason-${n}">${esc(i.reason)}</small>`:''}</span></button>
       </div></td>
       <td><button class="owner" data-owner="${owner}" aria-label="Filter by ${owner}">${avatar(i.owner)}${owner}</button></td>
-      <td>${badge(i)}</td><td class="${i.overdue?'late':''}">${i.overdue?'<span class="sr">Overdue </span>':''}${dueText(i)}</td>
+      <td>${statusPick(i)}</td><td class="${i.overdue?'late':''}">${i.overdue?'<span class="sr">Overdue </span>':''}${dueText(i)}</td>
       <td class="${state.metric==='action'?'steps':''}">${state.metric==='action'?steps(i):priority(i)}</td>
     </tr>
     <tr class="inline" id="inline-${n}" ${shown?'':'hidden'}><td colspan="5">
@@ -405,7 +413,7 @@ function mountDashboard(host, config) {
     $('pin-current').hidden=!i;
     $('pin-current').innerHTML=icon('pin')+(monitorKeys.includes(i?.key)?'Unpin':'Pin');
     if (!i) { $('record').innerHTML='<h2 id="item-title">Record no longer available</h2>';return; }
-    const fields=[[freight?'Type':'Project',esc(i.project)],['Status',badge(i)],[freight?'Driver':'Owner',esc(i.owner||'Unassigned')],
+    const fields=[[freight?'Type':'Project',esc(i.project)],['Status',statusPick(i)],[freight?'Driver':'Owner',esc(i.owner||'Unassigned')],
       ['Priority',priority(i)],['Due',i.due instanceof Date?i.due.toLocaleString():i.due||'No date'],
       ['Blocker',esc(i.blocker||'None')],['Notes',esc(i.notes||'—')],['Last update',i.updated?.toLocaleString()||'Unavailable']];
     if (i.reason && i.reason!==i.blocker) {
@@ -441,7 +449,10 @@ function mountDashboard(host, config) {
     step(time);
   }
 
+  // Redrawing would close a status menu someone is choosing from, so wait for it.
   function render() {
+    clearTimeout(redraw);
+    if (root.activeElement?.dataset.set && Date.now()-picking<15000) {redraw=setTimeout(render,1000);return;}
     now=new Date();
     const focus=root.activeElement;
     const scope=focus?.closest('section,dialog,#monitor')||root;
@@ -512,11 +523,11 @@ function mountDashboard(host, config) {
     if (previewTarget && !previewTarget.isConnected) hidePreview();
     else if (previewTarget) showPreview(previewTarget);
     if (focus && !focus.isConnected) {
-      const candidates=[...scope.querySelectorAll('button:not(:disabled),summary')];
+      const candidates=[...scope.querySelectorAll('button:not(:disabled),summary,[data-set]')];
       const same=candidates.find(b=>b.outerHTML===identity && b.closest('[data-row]')?.dataset.row===focus.closest('[data-row]')?.dataset.row) || candidates.find(b=>{
         if (focus.id) return b.id===focus.id;
         if (anchor && !b.closest(anchor.matches('tr.inline')?'tr.inline':'[data-row]')) return false;
-        return ['act','key','pin','more','sort','status','enlarge'].some(k=>focus.dataset[k] && b.dataset[k]===focus.dataset[k]);
+        return ['set','act','key','pin','more','sort','status','enlarge'].some(k=>focus.dataset[k] && b.dataset[k]===focus.dataset[k]);
       });
       const fallback=$('detail').open?$('dismiss'):$('palette').open?$('cancel'):$('find');
       (same?.getClientRects().length?same:fallback).focus({preventScroll:true});
@@ -638,6 +649,17 @@ function mountDashboard(host, config) {
     }
   });
   $('scope').onchange=e=>change({owner:e.target.value});
+  for (const type of ['pointerdown','keydown']) root.addEventListener(type,e=>{ if (e.target.dataset?.set) picking=Date.now(); });
+  root.addEventListener('focusout',e=>{ if (e.target.dataset?.set) picking=0; });
+  root.addEventListener('change',e=>{
+    const key=e.target.dataset?.set;
+    if (!key) return;
+    picking=0;
+    const item=universe.find(i=>i.key===key), value=e.target.value;
+    if ($('detail').open) $('detail').close();
+    if (item) config.setStatus(item,value);
+    render();
+  });
   $('find').oninput=e=>change({query:e.target.value});
   const isVisible=()=>!host.hidden && !document.querySelector('dialog[open]');
   document.addEventListener('keydown',e=>{
