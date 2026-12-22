@@ -129,7 +129,10 @@ function mountDashboard(host, config) {
         <header id="bar">
           ${only('menu','Open navigation','menu')}<div class="page-name"><h1 id="title">Overview</h1><small id="date-line"></small></div>
           ${demo?'<button class="sample" id="sample" title="Switch sample workspace">Sample data '+icon('down')+'</button>':''}
-          <div class="search">${icon('search')}<input type="search" id="find" aria-label="Search work" autocomplete="off" placeholder="${freight?'Search PO, driver, location…':'Search work…'}"><button id="quick" title="Command palette (Ctrl K)" aria-label="Open command palette"><kbd>Ctrl K</kbd></button></div>
+          <div class="search" id="search-box"><label for="find" aria-label="Search work">${icon('search')}</label><input type="search" id="find" aria-label="Search work" autocomplete="off" placeholder="${freight?'Search PO, driver, location…':'Search work…'}">
+            <span id="matches" role="status" aria-live="polite" aria-atomic="true"></span>
+            <button id="clear-search" aria-label="Clear search" title="Clear search" hidden>${icon('close')}</button>
+            <button id="quick" title="Command palette (Ctrl K)" aria-label="Open command palette"><kbd>Ctrl K</kbd></button></div>
           <label class="scope">${icon('user')}<select id="scope" aria-label="Filter by ${freight?'driver':'owner'}"></select>${icon('down')}</label>
           <span id="sync"></span><button id="alerts" aria-label="View alerts" title="View alerts">${icon('bell')}<i></i></button>
           ${toggle('refresh','Refresh','refresh')}
@@ -453,6 +456,14 @@ function mountDashboard(host, config) {
       num.parentNode.setAttribute('aria-pressed',state.metric===k);
     }
     renderQueue(pending,!available);
+    const typed=state.query.length>0;
+    const count=state.query.trim() && !incomplete ? data.queue.length : null;
+    const matchText=count===null?'':count+' '+(count===1?'match':'matches');
+    const box=$('search-box');
+    box.classList.toggle('filled',typed);
+    box.classList.toggle('no-match',count===0);
+    $('clear-search').hidden=!typed;
+    if ($('matches').textContent!==matchText) $('matches').textContent=matchText;
     renderSide(pending?'<div class="skeleton short"></div>':!available?noData('Unavailable'):'');
     updatePanels();
     updateMonitor();
@@ -675,7 +686,7 @@ function mountDashboard(host, config) {
   root.addEventListener('pointerdown',hidePreview);
   window.addEventListener('scroll',hidePreview,{passive:true});
   window.addEventListener('blur',hidePreview);
-  const glowTargets='.metric,section,#refresh,#sidebar nav button';
+  const glowTargets='.metric,section,.search,#refresh,#sidebar nav button';
   root.addEventListener('pointermove',e=>{
     if(!fine.matches||reduced.matches||e.pointerType==='touch') return;
     const el=e.target.closest(glowTargets);
@@ -935,6 +946,7 @@ function mountDashboard(host, config) {
     if(d.enlarge) {focusPanel(d.enlarge);return true;}
     if(d.move) {movePanel(b.closest('section'),d.move);return true;}
     switch(b.id) {
+      case 'clear-search': change({query:''});$('find').focus({preventScroll:true});break;
       case 'quick':palette('command');break;
       case 'alerts':palette('alerts');break;
       case 'sample':palette('sample');break;
