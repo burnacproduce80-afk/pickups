@@ -50,7 +50,9 @@ function mountDashboard(host, config) {
     try { localStorage.setItem(prefKey,JSON.stringify(prefs)); }
     catch { $('announce').textContent='Preferences available for this session only.'; }
   }
-  const state={board:'',owner:'',query:'',metric:'',sort:'',reverse:false,range:7,page:0};
+  if (config.dark!=null) prefs.dark=config.dark;
+  // Dispatch opens on what needs doing.
+  const state={board:'',owner:'',query:'',metric:freight?'action':'',sort:'',reverse:false,range:7,page:0};
   const sources=Object.fromEntries(boards.map(b=>[b,{loading:true}]));
   let data, now, current, activeKey, navTarget='', savedScroll=0, trigger;
   let universe=[], expanded='', focused='', returnY=0, monitorKeys=[], editLayout=false;
@@ -135,7 +137,7 @@ function mountDashboard(host, config) {
             <button id="quick" title="Command palette (Ctrl K)" aria-label="Open command palette"><kbd>Ctrl K</kbd></button></div>
           <label class="scope">${icon('user')}<select id="scope" aria-label="Filter by ${freight?'driver':'owner'}"></select>${icon('down')}</label>
           <span id="sync"></span><button id="alerts" aria-label="View alerts" title="View alerts">${icon('bell')}<i></i></button>
-          ${toggle('refresh','Refresh','refresh')}
+          ${only('refresh','Reload the board. This does not check for new emails.','refresh')}
         </header>
         <div class="content">
           <div id="errors"></div><div role="status" class="sr" id="announce"></div>
@@ -204,8 +206,9 @@ function mountDashboard(host, config) {
     return day+(i.due instanceof Date?' · '+localTime(i.due):'');
   }
   const avatar=name=>`<span aria-hidden="true" class="avatar a${name?name.charCodeAt(0)%3:3}">${esc(name?name.split(/\s+/).slice(0,2).map(s=>s[0]).join(''):'–')}</span>`;
-  const badge=i=>`<span class="badge ${i.blocked?'warning':i.status==='Cancelled' || i.status==='Past - no update'?'':i.closed?'good':['In progress','Driver assigned','Driver dispatched','Out for delivery','Released'].includes(i.status)?'dispatched':''}">${esc(i.status)}</span>`;
+  const badge=i=>`<span class="badge ${i.blocked?'warning':i.status==='Ready - not picked up'?'hot':i.status==='Cancelled' || i.status==='Past - no update'?'':i.closed?'good':['In progress','Driver assigned','Driver dispatched','Out for delivery','Released'].includes(i.status)?'dispatched':''}">${esc(i.status)}</span>`;
   const priority=i=>`<span class="priority p${levels.indexOf(i.priority)}"><i></i>${i.priority}</span>`;
+  const steps=i=>(i.steps||[]).map(([q,name,main])=>`<button class="step${main?' main':''}" data-act="${q}" data-for="${esc(i.key)}" aria-label="${esc(name+', '+i.title)}">${esc(name)}</button>`).join('');
   const openBtn=(i,html)=>`<button data-key="${esc(i.key)}">${html}</button>`;
   const noData=text=>`<p class="empty">${text}</p>`;
   const note=i=>i.blocker||i.reason||i.notes||'No notes yet';
@@ -232,11 +235,12 @@ function mountDashboard(host, config) {
       </div></td>
       <td><button class="owner" data-owner="${owner}" aria-label="Filter by ${owner}">${avatar(i.owner)}${owner}</button></td>
       <td>${badge(i)}</td><td class="${i.overdue?'late':''}">${i.overdue?'<span class="sr">Overdue </span>':''}${dueText(i)}</td>
-      <td>${priority(i)}</td>
+      <td class="${state.metric==='action'?'steps':''}">${state.metric==='action'?steps(i):priority(i)}</td>
     </tr>
     <tr class="inline" id="inline-${n}" ${shown?'':'hidden'}><td colspan="5">
       <div class="quick-info"><b>${esc(i.title)}</b><p>${esc(note(i))}</p>
         <div>${priority(i)}<small>${i.updated?'Updated '+shortDay(i.updated)+' · '+localTime(i.updated):'Update unavailable'}</small></div>
+        ${state.metric!=='action'&&i.steps?.length?`<div class="steps">${steps(i)}</div>`:''}
         <div><button data-pin="${key}" aria-pressed="${pinned}">${icon('pin')}${pinned?'Unpin':'Pin to compare'}</button>
         ${openBtn(i,'Full details '+icon('right'))}</div></div></td></tr>`;
   }
@@ -249,6 +253,7 @@ function mountDashboard(host, config) {
     const chips={board:projects[state.board],owner:state.owner,metric:metrics[state.metric]||names[state.metric],query:state.query,sort:cols[state.sort]};
     const filters=Object.entries(chips).filter(([k,v])=>v && !(k==='metric' && ['action','closed'].includes(state.metric)));
     const headings=Object.entries(cols).map(([k,title])=>{
+      if (k==='priority' && state.metric==='action') return '<th scope="col">Next step</th>';
       const selected=k===state.sort;
       return `<th scope="col" aria-sort="${selected?state.reverse?'descending':'ascending':'none'}"><button data-sort="${k}">${title}${selected?(state.reverse?' ↓':' ↑'):k==='title'?icon('sort'):''}</button></th>`;
     }).join('');
@@ -260,7 +265,7 @@ function mountDashboard(host, config) {
         <button data-status="closed" aria-pressed="${state.metric==='closed'}">Closed</button>
       </div></div>
       ${filters.length?`<div class="chips">${filters.map(([k,v])=>`<button data-remove="${k}" aria-label="Remove ${esc(v)}"><span>${esc(v)}</span>${icon('close')}</button>`).join('')}<button data-clear>Clear all</button></div>`:''}
-      ${pending?'<div class="skeleton"></div>':n?`<table aria-label="Work queue"><thead><tr>${headings}</tr></thead><tbody>${data.queue.slice(start,start+pageSize).map(row).join('')}</tbody></table>
+      ${pending?'<div class="skeleton"></div>':n?`<table aria-label="Work queue" class="${state.metric==='action'?'act':''}"><thead><tr>${headings}</tr></thead><tbody>${data.queue.slice(start,start+pageSize).map(row).join('')}</tbody></table>
         <footer><small>Showing ${start+1}–${Math.min(n,start+pageSize)} of ${n}</small>
         ${n>pageSize?`<button id="prev" aria-label="Previous page" ${!start?'disabled':''}>←</button><button id="next" aria-label="Next page" ${start+pageSize>=n?'disabled':''}>→</button>`:''}
         <button id="closed">${state.metric==='closed'?'View open work':'View closed'}${icon('right')}</button></footer>`:
@@ -410,6 +415,7 @@ function mountDashboard(host, config) {
 
     $('record').innerHTML=`<small>${esc(i.id)}</small><h2 id="item-title">${esc(i.title)}</h2>
       <dl>${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+      ${i.steps?.length?`<div class="steps">${steps(i)}</div>`:''}
       ${history(i)}
       ${!demo?'<button id="source">Open in source '+icon('source')+'</button>':''}`;
     if (expandedDetails && $('extra')) $('extra').open=true;
@@ -459,9 +465,10 @@ function mountDashboard(host, config) {
     $('refresh').disabled=loading;
     $('refresh').classList.toggle('busy',loading);
     const last=boards.map(b=>sources[b].success).filter(Boolean).sort((a,b)=>a-b)[0];
-    $('sync').textContent=loading?'Refreshing…':failed.length?last?'Stale data':'Unavailable':last?'Updated '+localTime(last):'Connecting…';
-    $('sync').title=boards.map(b=>projects[b]+' · '+(sources[b].success?.toLocaleString()||'Unavailable')).join('\n');
-    $('sync').className=failed.length?'warning':'';
+    const mail=config.emailCheck?.(), mailOld=mail && now-mail>90*60000;
+    $('sync').textContent=loading?'Reloading…':failed.length?last?'Stale data':'Unavailable':mail?'Emails checked '+(isoDay(mail)===isoDay(now)?'':shortDay(mail)+' ')+localTime(mail):last?'Loaded '+localTime(last):'Connecting…';
+    $('sync').title=(mailOld?'The office PC has not checked emails for over 90 minutes.\n':'')+'Board loaded:\n'+boards.map(b=>projects[b]+' · '+(sources[b].success?.toLocaleString()||'Unavailable')).join('\n');
+    $('sync').className=failed.length||mailOld?'warning':'';
     $('mobile-sync').textContent=$('sync').textContent;
     $('errors').innerHTML=failed.map(b=>`<div>${projects[b]} · ${sources[b].error}${sources[b].items?' · Showing last result':''}<button data-retry="${b}" ${loading?'disabled':''}>Retry</button></div>`).join('')+
       (incomplete && available?'<div>Partial results · Totals unavailable until all selected sources load.</div>':'');
@@ -509,7 +516,7 @@ function mountDashboard(host, config) {
       const same=candidates.find(b=>b.outerHTML===identity && b.closest('[data-row]')?.dataset.row===focus.closest('[data-row]')?.dataset.row) || candidates.find(b=>{
         if (focus.id) return b.id===focus.id;
         if (anchor && !b.closest(anchor.matches('tr.inline')?'tr.inline':'[data-row]')) return false;
-        return ['key','pin','more','sort','status','enlarge'].some(k=>focus.dataset[k] && b.dataset[k]===focus.dataset[k]);
+        return ['act','key','pin','more','sort','status','enlarge'].some(k=>focus.dataset[k] && b.dataset[k]===focus.dataset[k]);
       });
       const fallback=$('detail').open?$('dismiss'):$('palette').open?$('cancel'):$('find');
       (same?.getClientRects().length?same:fallback).focus({preventScroll:true});
@@ -610,7 +617,7 @@ function mountDashboard(host, config) {
         state.page+=b.id==='next'?1:-1;render();
         root.querySelector('tbody tr[data-row] button[data-key]')?.focus({preventScroll:true});$('queue').scrollIntoView({block:'nearest'});break;
       case 'theme':
-        prefs.dark=!prefs.dark;persist();layout();
+        prefs.dark=!prefs.dark;persist();layout();config.onTheme?.(prefs.dark);
         animate($('app'),[{opacity:.75},{opacity:1}],190);
         break;
       case 'density': prefs.dense=!prefs.dense;persist();layout();render();break;
@@ -901,7 +908,7 @@ function mountDashboard(host, config) {
   let wide=false, lastFocus='';
   function updatePanels() {
     if(focused && $(focused).hidden) focused='';
-    const grow=!editLayout && !focused && !!(state.board||metrics[state.metric]);
+    const grow=!editLayout && !focused && !!(state.board||metrics[state.metric]||state.metric==='action');
     const panels=$('panels');
     const changing=wide!==grow || lastFocus!==focused;
     const movingPanel=$(focused||lastFocus||'queue');
@@ -952,6 +959,12 @@ function mountDashboard(host, config) {
       if(d.example) location.search=d.example==='tasks'?'?sample=tasks':'';
       if(d.go) navigate(d.go);
       if(d.key) open(d.key);
+      return true;
+    }
+    if(d.act) {
+      const item=universe.find(i=>i.key===d.for);
+      if($('detail').open) $('detail').close();
+      if(item) config.act(item,d.act);
       return true;
     }
     if(d.owner) {change({owner:state.owner===d.owner?'':d.owner});return true;}
@@ -1013,7 +1026,9 @@ function mountDashboard(host, config) {
   setInterval(resume,30000);
   setupLayout();
   reload(boards);
-  return {show() {
+  return {update() {if (!host.hidden) render();},
+    setDark(dark) {if (!!prefs.dark===dark) return;prefs.dark=dark;persist();layout();},
+    show() {
     host.hidden=false;render();window.scrollTo(0,savedScroll);
     restoreFocus();
   }};

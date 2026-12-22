@@ -15,6 +15,7 @@ const WorkModel = (() => {
     date.setHours(...time,0,0);
     return date;
   }
+  const alerts = ['late','need','trl','check','old'];
   const levels = ['Urgent','High','Normal','Low'];
   function classify(item, now) {
     const today = isoDay(now), timed = item.due instanceof Date;
@@ -37,6 +38,8 @@ const WorkModel = (() => {
     const counts = {};
     for (const k of ['overdue','dueToday','blocked','open']) counts[k]=base.filter(i=>i[k]).length;
     const queue = base.filter(i=>metric==='action' ? i.alert : i[metric||'open']);
+    // Needs action keeps the boards' order: late, needs a driver, trailers, check, did it arrive.
+    if (metric==='action' && !sort) queue.sort((a,b)=>alerts.indexOf(a.alert)-alerts.indexOf(b.alert) || order(a,b));
     if (sort) queue.sort((a,b)=>{
       const diff = sort==='due' ? a.end-b.end : sort==='priority' ? levels.indexOf(a.priority)-levels.indexOf(b.priority)
         : String(a[sort]||'Unassigned').localeCompare(String(b[sort]||'Unassigned'));

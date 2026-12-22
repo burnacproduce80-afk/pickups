@@ -17,10 +17,21 @@
     const {projects,records,events}=tasks
       ? {projects:sampleData.projects,records:sampleData.records(now),events:sampleData.events(now)}
       : sampleDispatch(now);
+    // Buttons change the made-up loads on this page only.
+    const send={};
+    function act(item,q) {
+      const i=records.find(r=>r.id===item.id&&r.board===item.board);
+      if (q==='assign') i.owner='Lee';
+      i.status={assign:i.board==='trl'?i.status:'Driver assigned',picked:i.board==='smp'?'Out for delivery':'Picked up',arrived:i.board==='smp'?'Delivered':'At warehouse',asked:'Asked LCL',back:'Back'}[q];
+      i.closed=['Picked up','Delivered','At warehouse','Back'].includes(i.status);
+      i.alert=i.blocker=null;i.reason='';i.steps=i.closed?[]:i.steps.filter(s=>s[0]!==q);i.updated=new Date();
+      send[i.board]();
+    }
     const dash = mountDashboard(document.getElementById('overview'),{
-      projects, events, user:'Ari', demo:true,
+      projects, events, user:'Ari', demo:true, act,
       subscribe(board,ok) {
-        const timer = setTimeout(()=>ok(records.filter(i=>i.board===board)),250);
+        send[board]=()=>ok(records.filter(i=>i.board===board));
+        const timer = setTimeout(send[board],250);
         return ()=>clearTimeout(timer);
       }
     });

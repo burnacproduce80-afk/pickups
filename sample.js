@@ -49,7 +49,10 @@ function sampleDispatch(now) {
     const closed=status==='Picked up';
     const updated=closed?new Date(Math.max(+new Date(day(0)+'T00:00'),+ago(minutes))):ago(minutes);
     const alert=blocker?'check':[1,6].includes(index)?'need':null;
-    return {id,board,title,owner,status,due:n===null?null:day(n),project:projects[board],blocker,notes,updated,
+    const steps=closed||!alert&&status!=='Driver dispatched'&&status!=='Driver assigned'?[]:
+      board==='trl'?[['asked','Asked LCL',true],['assign','Assign driver'],['back','Back']]:
+      [['assign',owner?'Change driver':'Assign driver',!owner],['picked',board==='smp'?'Out for delivery':'Picked up'],...(alert?[['arrived',board==='smp'?'Delivered':'Arrived']]:[])];
+    return {id,board,title,owner,steps,status,due:n===null?null:day(n),project:projects[board],blocker,notes,updated,
       alert,closed,completedAt:closed?updated:null,extra:[truck,route].join(' '),reason:blocker||(alert?notes:''),
       details:[['Route',route],['Truck',truck||'Unassigned']],
       history:[['Booked',ago(minutes+145)],['Dispatch update',ago(minutes+45)],[status,updated]]};

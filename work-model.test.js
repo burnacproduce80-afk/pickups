@@ -131,3 +131,10 @@ test('activity is chronological, omits uncertain dates and counts only recorded 
     assert.equal(item(status).history.length,2);
   }
 });
+
+test('Needs action lists late loads first, then the boards\' order', () => {
+  const base={board:'air',project:'Airport pickups',title:'Load',status:'Check',closed:false,due:null};
+  const list=['old','trl','late','check','need'].map(alert=>({...base,id:alert,alert}));
+  const {queue}=select(list,{metric:'action'},new Date(2026,11,22,9));
+  assert.deepEqual(queue.map(i=>i.id),['late','need','trl','check','old']);
+});

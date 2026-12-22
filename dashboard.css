@@ -185,7 +185,7 @@ dd {margin:0;white-space:pre-line}
   th:nth-child(3) {width:21%}
   td .badge {padding-inline:6px;font-size:11.5px}
   th:nth-child(4) {width:15%}
-  td .tile,td .avatar,td .priority i {display:none}
+  td .avatar,td .priority i {display:none}
   .item b {white-space:normal;line-height:1.3}
   .heading {padding-inline:14px}
 }
@@ -317,12 +317,11 @@ dd {margin:0;white-space:pre-line}
 #alerts {position:relative;flex:none;width:40px;color:#ffe0d0;border-radius:12px}
 #alerts.lit i {position:absolute;top:9px;right:9px;width:7px;height:7px;background:#ff7956;box-shadow:0 0 10px #ff5a36;border-radius:50%}
 #alerts:hover {background:#ffffff0c}
-#refresh,#done-layout,#pin-current,#source {
+#done-layout,#pin-current,#source {
   background:var(--primary);
   border:1px solid #ffdab166;color:var(--on-primary);font-weight:600;
   box-shadow:inset 0 1px #ffffff36,inset 0 -3px 9px #f260383b,0 4px 16px #ff681729
 }
-#refresh:hover {background:radial-gradient(70px at var(--x,50%) var(--y,50%),#fff8bd69,transparent),var(--primary)}
 #refresh:before {content:'';position:absolute;pointer-events:none;top:0;left:var(--x,30%);width:46px;height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#fff,transparent)}
 .search,.scope {border-color:#ffb68a62;background:#2b1720b3;box-shadow:inset 0 1px 3px #0002;transition:border-color .18s}
 .search:hover,.scope:hover {border-color:#ffb2949a}
@@ -396,7 +395,7 @@ section {position:relative}
 .segment.closed .lens {transform:translateX(100%)}
 .segment button {font-size:12px;min-height:30px;width:65px;color:var(--muted);justify-content:center}
 .segment [aria-pressed=true],#ranges [aria-pressed=true],
-#app :is(#refresh,#done-layout,#pin-current,#source):hover {color:var(--on-primary);font-weight:600}
+#app :is(#done-layout,#pin-current,#source):hover {color:var(--on-primary);font-weight:600}
 .item-line,.quick-info>div,.trail li,#peek>div,#handle,#compare article>div,#layout-tools,.arranger {display:flex;align-items:center;gap:8px}
 .item-line {gap:3px}
 .item-line [data-more] {min-width:28px;width:28px;color:#e3bfb5;justify-content:center}
@@ -405,13 +404,14 @@ section {position:relative}
 .item-line button[data-key] {flex:1}
 .item-line .pin-shortcut {position:relative;flex:0 0 32px;margin-right:6px;justify-content:center}
 .pin-shortcut>svg {position:absolute;opacity:0;transition:opacity .16s;color:#ffe6c6}
-.pin-shortcut:is(:hover,:focus-visible,[aria-pressed=true]) .tile {background:#ff845445;color:#ffa46e}
-.pin-shortcut:is(:hover,:focus-visible,[aria-pressed=true]) .tile svg {opacity:0}
-.pin-shortcut:is(:hover,:focus-visible,[aria-pressed=true])>svg {opacity:1}
-@media (pointer:coarse) {
-  .pin-shortcut .tile svg {opacity:0}
-  .pin-shortcut>svg {opacity:1}
-  .pin-shortcut[aria-pressed=true]>svg {fill:var(--accent)}
+.pin-shortcut:is(:focus-visible,[aria-pressed=true]) .tile {background:#ff845445;color:#ffa46e}
+.pin-shortcut:is(:focus-visible,[aria-pressed=true]) .tile svg {opacity:0}
+.pin-shortcut:is(:focus-visible,[aria-pressed=true])>svg {opacity:1}
+/* Touch has no hover, so it keeps the load type icon until the load is pinned. */
+@media (hover:hover) and (pointer:fine) {
+  .pin-shortcut:hover .tile {background:#ff845445;color:#ffa46e}
+  .pin-shortcut:hover .tile svg {opacity:0}
+  .pin-shortcut:hover>svg {opacity:1}
 }
 th:first-child,td:first-child {padding-left:9px}
 th:first-child {padding-left:40px}
@@ -522,7 +522,7 @@ section.drop {outline:2px solid var(--focus)}
   #panels:not(.wide,.maxed,.custom) :is(#chart,#health,#activity) {order:1}
 }
 @container (max-width:685px) {
-  .item-line .pin-shortcut, .owner .avatar {display:none}
+  .owner .avatar {display:none}
   td:first-child {padding-left:4px}
   th:first-child {padding-left:34px}
 }
@@ -663,12 +663,12 @@ h1 {line-height:1.25;font-size:26px;letter-spacing:-.9px;font-weight:700}
 .day .scope option {color:#262431;background:#fff}
 .day #sync:before {background:#1c995e;box-shadow:0 0 0 3px #16b37314}
 .day #sync.warning:before {background:var(--late)}
-.day :is(#refresh,#pin-current,#done-layout,#source),
-#app.day :is(#refresh,#pin-current,#done-layout,#source):hover {
+.day :is(#pin-current,#done-layout,#source),
+#app.day :is(#pin-current,#done-layout,#source):hover {
   color:white;background:linear-gradient(125deg,#ce4d12,#b93b10);
   border-color:#ac420f;box-shadow:0 3px 9px #b5441121,inset 0 1px 0 #ffffff40;
 }
-#app.day :is(#refresh,#pin-current,#done-layout,#source):hover {
+#app.day :is(#pin-current,#done-layout,#source):hover {
   background:radial-gradient(80px at var(--x,50%) var(--y,50%),#ffba7a42,transparent),#ab380d
 }
 .search input,.scope select,#refresh {font-size:14px}
@@ -1005,16 +1005,13 @@ td.late {font-weight:600}
   #app #bar #search-box:focus-within #matches:not(:empty) {position:static;clip-path:none;width:auto;height:auto}
 }
 
-/* Fixed washes give the frosted surfaces colour as content scrolls. */
+/* One quiet wash, the same as --wash in dispatch.css, so red and orange are left for late loads. */
 #app {
   --frost:linear-gradient(128deg,#47383cd9,#2a242be3);
   --pane-edge:#ffebdb30;--glint:#fff1d91e;--shade:#11091457;
   --toolbar:#2a2028cb;--field:#1c161c75;--shine:#ffba7921;
   --panel:#30272f;--rule:#ffffff1f;--quiet:#473a42;
-  background:
-    radial-gradient(ellipse 58% 64% at 32% 1%,#97462b99,transparent),
-    radial-gradient(ellipse 55% 80% at 100% 42%,#8147648c,transparent),
-    radial-gradient(ellipse 50% 65% at 5% 90%,#2a696875,transparent),#211b23;
+  background:radial-gradient(ellipse 60% 60% at 25% 0%,#5b352c66,transparent),#211b23;
   background-attachment:fixed
 }
 #app.day {
@@ -1022,10 +1019,7 @@ td.late {font-weight:600}
   --pane-edge:#ffffffea;--glint:#fff;--shade:#58301d1a;
   --toolbar:#fffcf5b8;--field:#ffffffa8;--shine:#ffffffad;
   --rule:#5430241a;--quiet:#f6f2ee;--series0:#109b76;
-  background:
-    radial-gradient(ellipse 65% 74% at 20% 9%,#99ebd7b5,transparent),
-    radial-gradient(ellipse 58% 80% at 97% 23%,#ffbd8dce,transparent),
-    radial-gradient(ellipse 46% 65% at 57% 100%,#ffc3b6ab,transparent),#fff8f0;
+  background:radial-gradient(ellipse 60% 55% at 22% 0%,#dff0ea99,transparent),radial-gradient(ellipse 50% 60% at 100% 10%,#ffe6d580,transparent),#f7f5f2;
   background-attachment:fixed
 }
 #app section,#app #bar {
@@ -1113,3 +1107,38 @@ td.late {font-weight:600}
   #app #sidebar {background:#28202a}
   #app.day .metric {background:var(--base)}
 }
+
+/* Reload is a plain tool. The next step on each load is the bright button. */
+#app #refresh {width:40px;padding:0;justify-content:center;background:transparent;border:1px solid var(--line);color:var(--muted);box-shadow:none}
+#app #refresh:hover:not(:disabled) {background:var(--raised);color:var(--text)}
+#app #refresh:before {display:none}
+.badge.hot {color:#ffb37e;background:#5e3420}
+.day .badge.hot {color:#a8400c;background:#ffead9}
+.steps {display:flex;flex-wrap:wrap;gap:6px}
+#queue table.act td {padding-block:8px}
+#queue td.steps {display:table-cell}
+#queue td.steps .step {margin:2px 4px 2px 0}
+#app .step {width:auto;min-height:36px;padding:0 12px;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--control);color:var(--text);font-size:13px;font-weight:600;white-space:nowrap}
+#app .step:hover {background:var(--raised);color:var(--text)}
+#app .step.main {border-color:transparent;background:#ffa36d;color:#33160d}
+#app .step.main:hover {background:#ffb78c;color:#33160d}
+#app.day .step.main {background:#bd4210;color:#fff}
+#app.day .step.main:hover {background:#a3360b;color:#fff}
+#record>.steps {margin:4px 0 18px}
+#queue .act th:first-child {width:30%}
+#queue .act th:nth-child(2) {width:14%}
+#queue .act th:nth-child(3) {width:16%}
+#queue .act th:nth-child(4) {width:10%}
+@media (pointer:coarse) {
+  #app .step {min-height:44px}
+}
+@container (max-width:520px) {
+  #queue table.act td {padding:0}
+  #queue .act td.steps {display:flex;gap:8px;grid-area:4/1/auto/-1;padding-top:8px}
+  #queue td.steps:empty {display:none}
+  #queue td.steps .step {flex:1 1 auto;margin:0;min-height:44px}
+}
+@media(max-width:719px) {
+  #app #refresh {width:44px}
+}
+#sidebar {scrollbar-width:none}

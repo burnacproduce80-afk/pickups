@@ -10,7 +10,8 @@ This is a static HTML, CSS and JavaScript application. Serve this directory over
 
 - **Needs action** shows the reason each record was flagged. Airport, NRV pick ups, Samples and Trailers open the corresponding filtered lists.
 - **Open by type** shows the distribution of open work for the current search, type and driver. Hover over a segment or focus a legend entry to see its percentage. Select a segment or label to open that queue. The counts on the left always cover the full dispatch workspace.
-- Light mode is the default. **Dark mode** in the sidebar saves a preference on this device.
+- The dashboard opens on **Needs action**. Each load has next-step buttons (Assign driver, Picked up, Arrived and so on), the same ones as on the dispatch boards, with Undo.
+- Light mode is the default. **Dark mode** saves one choice on this device for the sign-in, the Overview and the boards.
 
 - Hover over a metric, board, driver, status or work item to preview the matching work. Use the chevron for quick details, or open the title for notes, activity and source fields. Click a metric or board to widen and filter the queue.
 - Hover over a board icon in the queue to reveal a pin, or use **Pin to compare** in an expanded row. The floating panel keeps the two most recent pins across filters. Drag its header to move it, minimize it or reset its position. Pins clear on reload and when records become unavailable.
@@ -20,7 +21,7 @@ This is a static HTML, CSS and JavaScript application. Serve this directory over
 
 ## Data and permissions
 
-The original sign-in and Firestore permissions apply to the four board collections. The overview subscribes to the same snapshots as the dispatch boards. Refresh reconnects the listeners and waits for server confirmation. It does not run the office email import. The toolbar timestamp reports the dashboard read. Source import timestamps remain on the dispatch boards.
+The original sign-in and Firestore permissions apply to the four board collections. The overview subscribes to the same snapshots as the dispatch boards. Reload (the round arrow) reconnects the listeners and waits for server confirmation. It does not check for new emails; the office PC does that on its own schedule. The toolbar shows when emails were last checked, using the oldest of the four boards, and turns to a warning after 90 minutes.
 
 | Board | Firestore collection | Deadline | Completion evidence |
 | --- | --- | --- | --- |
@@ -35,9 +36,9 @@ The overview derives urgency from deadlines, blockers and the existing Needs act
 
 ## Integration points
 
-- `index.html` provides authorized board snapshots and source navigation to `mountDashboard`. The overview itself receives no database write API.
+- `index.html` provides authorized board snapshots and source navigation to `mountDashboard`. The overview itself receives no database write API: its next-step buttons call `act(item, step)`, which runs the same code as the dispatch boards.
 - `work-model.js` maps board fields, classifies deadlines and manages refreshes. Add a reliable NRV warehouse arrival timestamp there when available.
 - `dashboard.js` renders the accessible queue, filters, detail panel, schedule and chart. Provide authorized calendar events through the events option, linked to a board and record key as in `sample.js`. Live schedules currently use deadlines.
-- `dashboard.css` is scoped to the overview. The dispatch boards retain their existing theme switch and controls.
+- `dashboard.css` is scoped to the overview. `dispatch.css` styles the dispatch boards and sign-in with the same colours.
 
 Before release, exercise the signed-in dashboard with a test account and check desktop and mobile widths. Check search with Ctrl or Cmd + K, arrow keys, Enter and Escape, then verify the return from source view without editing a record.
