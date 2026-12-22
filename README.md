@@ -38,7 +38,7 @@ The browser's local day determines deadlines. Only dated completion events with 
 
 An airport load is due the day it is ready to pick up: its release date, or until it is released the ready day on the AIR FREIGHT list. With neither it shows "No date".
 
-The overview derives urgency from deadlines, holds and the existing Needs action rules. Check, Off list - check, Arrived - not ready and Not ready yet count as **On hold** (called `blocked` in the code). Driver names come from driverName. The shared login has no individual assignment identity. Saved views retain board, queue filter and sort by role on this device. Search text and live driver names are excluded.
+The overview derives urgency from deadlines, holds and the existing Needs action rules. Check, Off list - check, Arrived - not ready and Not ready yet count as **On hold** (called `blocked` in the code). Driver names come from driverName. The shared login has no individual assignment identity.
 
 ## Integration points
 

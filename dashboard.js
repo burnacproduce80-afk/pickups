@@ -24,7 +24,6 @@ function mountDashboard(host, config) {
     search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
     close:'M6 6l12 12M6 18 18 6', check:'m5 12 4 4L19 6',right:'m9 6 6 6-6 6',down:'m6 9 6 6 6-6',
     panel:'M3 4h18v16H3zM9 4v16', menu:'M3 6h18M3 12h18M3 18h18',
-    save:'M6 3h12v18l-6-4-6 4z',
     exit:'M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5',source:'M14 3h7v7M21 3 10 14M10 5H4v15h15v-6',
     ops:'m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 4.8l9 5',
     launch:'M8 16 4 15l-2-4 5-1q5-8 15-8 0 10-8 15l-1 5-4-2zM7 10l7 7M3 18l-1 4 4-1M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
@@ -114,7 +113,6 @@ function mountDashboard(host, config) {
           ${freight?label('action','action'):''}${boards.map(b=>label(b,b)).join('')}
           <h3>Views</h3>
           ${demo?label('mine','user'):''}${label('closed','check')}
-          ${toggle('save','Save filters','save')}${toggle('restore','Saved view','overview')}
         </nav>
         <div class="bottom">
           <small id="mobile-sync"></small>
@@ -178,7 +176,6 @@ function mountDashboard(host, config) {
     $('find').placeholder=phone.matches?'Search…':freight?'Search dispatch…':'Search work…';
     const collapsed= !phone.matches && (rail.matches ? !prefs.expandRail : !!prefs.collapsed);
     $('app').classList.toggle('rail',collapsed);
-    $('restore').hidden=!prefs.view;
     $('collapse').title=phone.matches?'Close navigation':collapsed?'Expand navigation':'Collapse navigation';
     $('collapse').setAttribute('aria-label',$('collapse').title);
     $('collapse').innerHTML=icon(phone.matches?'close':'panel');
@@ -683,14 +680,6 @@ function mountDashboard(host, config) {
         if (rail.matches) prefs.expandRail=!prefs.expandRail;
         else prefs.collapsed=!prefs.collapsed;
         persist();layout();break;
-      case 'save':
-        // Never persist free text, record identifiers or live driver names.
-        prefs.view={board:state.board,metric:state.metric,sort:state.sort,reverse:state.reverse,owner:demo?state.owner:''};
-        persist();layout();
-        $('save').querySelector('span').textContent='View saved';
-        $('announce').textContent='Saved view. Search and live driver names stay private.';
-        setTimeout(()=>$('save').querySelector('span').textContent='Save filters',1800);break;
-      case 'restore': $('sheet').close();change({...reset,...prefs.view});window.scrollTo(0,0);break;
     }
   });
   $('scope').onchange=e=>change({owner:e.target.value});
