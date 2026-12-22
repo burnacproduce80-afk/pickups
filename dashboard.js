@@ -322,6 +322,12 @@ function mountDashboard(host, config) {
     panel.innerHTML=title+`<div class="mix">
       <div class="wheel" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49"/>${sectors}</svg>
         <div><b class="${total>999?'long-total':''}">${total}</b><small>Open</small></div></div><div class="legend">${legend}</div></div>`;
+    if (!reduced.matches && !state.query) {
+      for (const part of panel.querySelectorAll('.part')) {
+        part.animate?.([{strokeDasharray:'0 100'},{strokeDasharray:part.getAttribute('stroke-dasharray')}],
+          {duration:560,easing:'cubic-bezier(.22,.8,.25,1)'});
+      }
+    }
     const pick=b=>{
       const active=groups.find(g=>g.b===b);
       for(const node of panel.querySelectorAll('[data-sector],.series')){
@@ -353,7 +359,15 @@ function mountDashboard(host, config) {
     $('ranges').style.setProperty('--idx',[7,30,90].indexOf(range));
     for (const b of $('ranges').children) b.setAttribute('aria-pressed',+b.dataset.days===range);
     const bars=$('bars');
+    const signature=isoDay(now)+':'+counts.join(',');
+    if (bars.dataset.signature===signature) return;
+    bars.dataset.signature=signature;
     bars.innerHTML=days.map((day,n)=>`<span class="bar"><i style="height:${counts[n]*100/max}%"></i><span class="sr">${shortDay(day)} · ${counts[n]} completed</span></span>`).join('');
+    if (!reduced.matches && !state.query) {
+      bars.querySelectorAll('i').forEach((bar,i)=>bar.animate?.(
+        [{transform:'scaleY(0)'},{transform:'scaleY(1)'}],
+        {duration:430,delay:200*i/range,easing:'cubic-bezier(.2,.8,.25,1)',fill:'backwards'}));
+    }
     const axis=$('axis'), total=counts.reduce((a,b)=>a+b,0);
     const display=n=>{
       const i=Math.min(range-1,Math.max(0,n)), diff=i?counts[i]-counts[i-1]:0;
@@ -400,6 +414,27 @@ function mountDashboard(host, config) {
       ${!demo?'<button id="source">Open in source '+icon('source')+'</button>':''}`;
     if (expandedDetails && $('extra')) $('extra').open=true;
   }
+  // Keep the true value available throughout the short visual transition.
+  const rolls=new WeakMap();
+  function showCount(node,label,value) {
+    const old=node.textContent;
+    if(old===value) return;
+    cancelAnimationFrame(rolls.get(node));
+    delete node.dataset.roll;
+    node.textContent=value;
+    node.parentNode.setAttribute('aria-label',label+' '+value);
+    const start=Number(old)||0, end=Number(value);
+    if (!value || !Number.isFinite(end) || reduced.matches || state.query || document.hidden) return;
+    const time=performance.now();
+    function step(now) {
+      const t=Math.min(1,Math.max(0,(now-time)/420));
+      if(t===1 || reduced.matches) {delete node.dataset.roll;return;}
+      node.dataset.roll=Math.round(end+(start-end)*(1-t)**3);
+      rolls.set(node,requestAnimationFrame(step));
+    }
+    step(time);
+  }
+
   function render() {
     now=new Date();
     const focus=root.activeElement;
@@ -449,9 +484,7 @@ function mountDashboard(host, config) {
     for (const k in metrics) {
       $('sub-'+k).textContent=incomplete?'':summaries[k];
       const num=$('n-'+k);
-      const old=num.textContent;
-      num.textContent=incomplete?pending?'':'Unavailable':data.counts[k];
-      if (num.textContent!==old && !incomplete) animate(num,[{opacity:.2,transform:'translateY(7px)'},{opacity:1,transform:'none'}],200);
+      showCount(num,metrics[k],incomplete?pending?'':'Unavailable':String(data.counts[k]));
       num.className=incomplete?pending?'loading':'unavailable':'';
       num.parentNode.setAttribute('aria-pressed',state.metric===k);
     }
@@ -509,6 +542,7 @@ function mountDashboard(host, config) {
       $(n).focus({preventScroll:true});$(n).scrollIntoView({block:'start'});
     } else {
       change({...reset,board:boards.includes(n)?n:'',owner:n==='mine'?user:'',metric:['closed','action'].includes(n)?n:''});
+      animate($('panels'),[{opacity:.35,transform:'translateY(10px)'},{opacity:1,transform:'none'}],300);
       window.scrollTo(0,0);
     }
   }

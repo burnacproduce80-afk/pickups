@@ -997,10 +997,119 @@ td.late {font-weight:600}
   #app #bar #search-box:focus-within {width:100%}
 }
 @media(min-width:720px) and (max-width:1023px) {
-  #app #bar #search-box {width:calc(100% - 292px)}
+  #app #bar #search-box {margin-left:0;width:calc(100% - 292px)}
   #app #bar .scope {width:280px;justify-self:end}
 }
 @media(max-width:719px) {
   #app #bar #search-box {width:calc(100% - 136px)}
   #app #bar #search-box:focus-within #matches:not(:empty) {position:static;clip-path:none;width:auto;height:auto}
+}
+
+/* Fixed washes give the frosted surfaces colour as content scrolls. */
+#app {
+  --frost:linear-gradient(128deg,#47383cd9,#2a242be3);
+  --pane-edge:#ffebdb30;--glint:#fff1d91e;--shade:#11091457;
+  --toolbar:#2a2028cb;--field:#1c161c75;--shine:#ffba7921;
+  --panel:#30272f;--rule:#ffffff1f;--quiet:#473a42;
+  background:
+    radial-gradient(ellipse 58% 64% at 32% 1%,#97462b99,transparent),
+    radial-gradient(ellipse 55% 80% at 100% 42%,#8147648c,transparent),
+    radial-gradient(ellipse 50% 65% at 5% 90%,#2a696875,transparent),#211b23;
+  background-attachment:fixed
+}
+#app.day {
+  --frost:linear-gradient(125deg,#ffffffed,#fffdf9aa);
+  --pane-edge:#ffffffea;--glint:#fff;--shade:#58301d1a;
+  --toolbar:#fffcf5b8;--field:#ffffffa8;--shine:#ffffffad;
+  --rule:#5430241a;--quiet:#f6f2ee;--series0:#109b76;
+  background:
+    radial-gradient(ellipse 65% 74% at 20% 9%,#99ebd7b5,transparent),
+    radial-gradient(ellipse 58% 80% at 97% 23%,#ffbd8dce,transparent),
+    radial-gradient(ellipse 46% 65% at 57% 100%,#ffc3b6ab,transparent),#fff8f0;
+  background-attachment:fixed
+}
+#app section,#app #bar {
+  border-color:var(--pane-edge);
+  box-shadow:inset 0 1px 0 var(--glint),0 9px 28px -8px var(--shade);
+  transition:box-shadow .26s,border-color .26s
+}
+#app section {border-radius:21px}
+#app #bar {background:var(--panel)}
+#app #bar :is(.scope,#search-box) {
+  background-color:var(--field);border-radius:15px;
+  box-shadow:inset 0 1px 1px var(--glint),0 3px 9px -3px var(--shade)
+}
+#app #bar #search-box:focus-within {
+  background:linear-gradient(115deg,var(--field),var(--panel));
+  box-shadow:inset 0 1px var(--glint),0 0 0 5px #ff863524,0 6px 25px #ff6f243d
+}
+#app #sidebar {
+  background:radial-gradient(330px 390px at 5% 0%,#ad562d73,transparent),
+    linear-gradient(155deg,#31232ae8,#211c25ec 58%,#3c2730e8);
+  border:1px solid #ffffff29;box-shadow:inset 0 1px #ffffff24,0 12px 32px -9px #21121f50
+}
+#app #sidebar nav [aria-current=page] {
+  background:linear-gradient(115deg,#ffdeb0,#ff9860 72%,#ff8866);
+  box-shadow:inset 0 1px 1px #fffb,0 4px 20px #ff864b45
+}
+@media(min-width:720px) {
+  #app>#sidebar {top:10px;bottom:10px;left:10px;border-radius:23px}
+  #app main {margin-left:calc(var(--rail) + 10px)}
+  #app #bar {margin-left:10px;padding-left:calc(var(--pad) - 10px);border-bottom-left-radius:20px}
+}
+@supports (backdrop-filter:blur(1px)) {
+  #app section {background:var(--frost);backdrop-filter:blur(18px) saturate(135%)}
+  #app #bar {background:var(--toolbar);backdrop-filter:blur(25px) saturate(155%)}
+  #app #sidebar {backdrop-filter:blur(24px) saturate(145%)}
+}
+#app .metric {
+  border-radius:21px;
+  --glass:radial-gradient(75% 115% at 98% 0%,#fff3,transparent),
+    linear-gradient(130deg,color-mix(in srgb,var(--tone) 18%,#34272aec),#30262dd9 56%,color-mix(in srgb,var(--tone) 44%,#30262db5));
+  color:var(--card-ink,#fff9f3);
+  border-color:color-mix(in srgb,var(--tone) 38%,var(--pane-edge));
+  box-shadow:inset 0 1px 1px #ffffff70,inset 0 -2px 6px #ffffff15,0 9px 23px -9px var(--aura);
+  transition:transform .32s cubic-bezier(.2,.88,.32,1.18),box-shadow .25s,border-color .25s
+}
+#app.day .metric {
+  --glass:radial-gradient(70% 120% at 94% 4%,#ffffff78,transparent),
+    linear-gradient(118deg,#ffffffda,color-mix(in srgb,var(--mid) 57%,#ffffffaa) 56%,color-mix(in srgb,var(--edge) 80%,transparent));
+}
+#app .metric span {color:inherit}
+#app .metric .ribbons {opacity:.48}
+#app .metric[aria-pressed=true] {border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor,0 6px 22px var(--aura)}
+#app .wheel svg {filter:drop-shadow(0 4px 5px var(--shade))}
+#app .series i {box-shadow:0 0 9px color-mix(in srgb,var(--series) 38%,transparent)}
+#app #bars .bar i {transform-origin:bottom;box-shadow:inset 0 1px #fffa,0 0 10px #ff8f4029}
+#app .metric strong {position:relative}
+.metric strong[data-roll] {color:transparent}
+.metric strong[data-roll]::after {content:attr(data-roll);position:absolute;inset:0;color:var(--card-ink,#fff9f3)}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  #app section:hover {
+    box-shadow:inset 0 1px var(--glint),0 13px 32px -8px var(--shade);
+    background:radial-gradient(240px circle at var(--x) var(--y),var(--shine),transparent),var(--frost)
+  }
+  #app .metric:hover:not(:active) {
+    transform:perspective(850px) translateY(-5px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+    box-shadow:inset 0 1px 2px #fffa,0 15px 28px -8px var(--aura)
+  }
+  #app #sidebar nav button:not([aria-current=page]):hover {
+    background:radial-gradient(100px at var(--x) var(--y),#ffbd8040,transparent),#ffffff0f
+  }
+  #refresh svg {transition:translate .26s var(--ease)}
+  #refresh:hover svg {translate:calc(var(--x,50px) * .04 - 2px) calc(var(--y,22px) * .08 - 1.76px)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #panels {animation:none}
+  @keyframes glass-entry {from {opacity:0;transform:translateY(13px) scale(.99)}}
+  #panels section {animation:glass-entry .44s var(--ease) backwards;animation-delay:var(--arrival,130ms)}
+  #health {--arrival:180ms}
+  #agenda,#blocks {--arrival:230ms}
+  #activity,#chart {--arrival:280ms}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  #app #bar,#app section,#app section:hover,#app #sidebar,#app .metric,#app #bar #search-box,#app #bar .scope,
+  #app :is(#detail,#peek,#monitor,#palette) {backdrop-filter:none;background:var(--panel)}
+  #app #sidebar {background:#28202a}
+  #app.day .metric {background:var(--base)}
 }
