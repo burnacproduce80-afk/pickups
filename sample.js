@@ -53,7 +53,8 @@ function sampleDispatch(now) {
       board==='trl'?[['asked','Asked LCL',true],['assign','Assign driver'],['back','Back']]:
       [['assign',owner?'Change driver':'Assign driver',!owner],['picked',board==='smp'?'Out for delivery':'Picked up'],...(alert?[['arrived',board==='smp'?'Delivered':'Arrived']]:[])];
     const sitting=board==='trl'?{days:4,text:'4 days',since:'Dec 18 Day',seen:'Dec 22 Day',place:'LCL Ajax'}:null;
-    return {id,board,title,owner,sitting,steps,status,due:n===null?null:day(n),project:projects[board],blocker,notes,updated,
+    const came=['farm','smp'].includes(board)?new Date(now-(minutes+95)*60000):null;
+    return {id,board,title,owner,sitting,came,steps,status,due:n===null?null:day(n),project:projects[board],blocker,notes,updated,
       alert,closed,completedAt:closed?updated:null,extra:[truck,route].join(' '),reason:blocker||(alert?notes:''),
       details:[['Route',route],['Truck',truck||'Unassigned']],
       history:[['Booked',ago(minutes+145)],['Dispatch update',ago(minutes+45)],[status,updated]]};

@@ -12,6 +12,7 @@ This is a static HTML, CSS and JavaScript application. Serve this directory over
 - **Open by type** shows the distribution of open work for the current search, type and driver. Hover over a segment or focus a legend entry to see its percentage. Select a segment or label to open that queue. The counts on the left always cover the full dispatch workspace.
 - The dashboard opens on **Needs action**. Each load has next-step buttons (Assign driver, Picked up, Arrived and so on), the same ones as on the dispatch boards, with Undo.
 - **Trailers** show how long they have been sitting at their location instead of a due date. The ones to get back come first, then the longest stay.
+- **NRV pick ups and samples** show in small text when the first email about them came in.
 - Click the **status** of any load, open or closed, to pick another one. **Finished** statuses complete the load, and picking an open status brings it back. The email sync leaves a status picked this way alone.
 - Light mode is the default. **Dark mode** saves one choice on this device for the sign-in, the Overview and the boards.
 

@@ -411,7 +411,7 @@ function farmRowHtml(d, i){
   return `<div class="row${lateCls(d)}${!rendered ? ' enter' : ''}" data-id="${esc(d.id)}" style="--i:${Math.min(i, 14)}">
     <div class="c-st">${statusChip(d, 'Status for PO ' + (d.po || ''))}${whyHtml(d)}</div>
     <div class="cell c-awb"><button class="awb" data-open aria-label="Open PO ${esc(d.po || '')}">${poHtml(d)}</button><span class="po"><span class="k">Load</span>${esc(d.pl ? d.pl.replace(/^JB-/, '') : '—')}${tag}</span></div>
-    <div class="cell c-what"><b>${esc(d.place || '—')}</b><span>${esc(prod(d.product))}</span></div>
+    <div class="cell c-what"><b>${esc(d.place || '—')}</b><span>${esc(prod(d.product))}</span>${d.announcedAt ? `<span class="came">came in ${esc(fmtWhen(d.announcedAt))}</span>` : ''}</div>
     <div class="cell c-time">${when}</div>
     <div class="cell c-place">${tc}</div>
     <div class="cell c-to">${wh}</div>
@@ -430,7 +430,7 @@ function smpRowHtml(d, i){
   const so = String(d.so || '').split(/\s*·\s*/).filter(Boolean);
   const soTxt = so.length ? so[0].replace(/^JB-/, '') + (so.length > 1 ? ' +' + (so.length - 1) : '') : '';
   const live = !['Delivered','Past - no update','Cancelled'].includes(st);
-  const asked = d.requestedAt ? `<span class="sub">asked ${esc(fmtWhen(d.requestedAt))}</span>` : '';
+  const asked = d.requestedAt ? `<span class="sub">came in ${esc(fmtWhen(d.requestedAt))}</span>` : '';
   const dl = done ? `<span class="mono">${esc(d.deliveredAt || '—')}</span><span class="sub lbl">delivered</span>` : `<span class="none">—</span>`;
   const drv = drvCell(d);
   const tag = d.source === 'manual' ? '<span class="off">added by hand</span>' : '';
@@ -662,7 +662,7 @@ function actRow({m, d, u}){
   const b = nextSteps(m, d, u).map(x => qbtn(...x)).join('');
   const where = m === 'trl' ? d.location : m === 'air' ? [d.vendor, d.pickupLocation && 'at ' + d.pickupLocation].filter(Boolean).join(' ') : m === 'farm' ? d.place : (d.items ? prod(d.items) : d.kind);
   const p = pDate(d), when = m !== 'air' && m !== 'trl' && p ? p.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) : '';
-  const sub = [m === 'trl' ? d.sinceText && 'since ' + d.sinceText : m === 'smp' ? d.title : prod(d.product), when, m === 'air' && replyText(d), m === 'farm' && d.readyNote, m === 'smp' && d.requestedBy && 'asked by ' + d.requestedBy, d.driverName && 'driver ' + d.driverName + (d.truck ? ', truck ' + d.truck : '')].filter(Boolean).join(' · ');
+  const sub = [m === 'trl' ? d.sinceText && 'since ' + d.sinceText : m === 'smp' ? d.title : prod(d.product), when, m === 'air' && replyText(d), m === 'farm' && d.readyNote, m === 'smp' && d.requestedBy && 'asked by ' + d.requestedBy, m === 'farm' && d.announcedAt && 'came in ' + fmtWhen(d.announcedAt), m === 'smp' && d.requestedAt && 'came in ' + fmtWhen(d.requestedAt), d.driverName && 'driver ' + d.driverName + (d.truck ? ', truck ' + d.truck : '')].filter(Boolean).join(' · ');
   const ref = m === 'air' ? (d.awb ? 'AWB ' + d.awb : '') : m === 'farm' ? (d.pl ? 'Load ' + d.pl.replace(/^JB-/, '') : '') : String(d.so || '');
   return `<div class="arow${u.k === 'late' ? ' late' : ''}" data-m="${m}" data-id="${esc(d.id)}">
     <span class="why${u.k === 'late' ? ' late' : ''}">${esc(u.t)}</span>
@@ -946,7 +946,7 @@ function trailHtml(d){
   }
   if (d.requestedBy) li.push(['Asked', `${esc(d.requestedBy)}<small>${esc(fmtWhen(d.requestedAt))}${d.title ? ' · ' + esc(d.title) : ''}</small>`]);
   if (d.deliveredAt && mode === 'smp') li.push(['Delivered', `<span class="mono">${esc(d.deliveredAt)}</span>`]);
-  if (d.announcedBy) li.push(['Booked', `${esc(d.announcedBy)}${d.lastEmailSubject ? `<small>${esc(d.lastEmailSubject.replace(/^((RE|FW|FWD):\s*)+/i, ''))}</small>` : ''}`]);
+  if (d.announcedBy) li.push(['Booked', `${esc(d.announcedBy)}${d.announcedAt ? `<small>${esc(fmtWhen(d.announcedAt))}</small>` : ''}${d.lastEmailSubject ? `<small>${esc(d.lastEmailSubject.replace(/^((RE|FW|FWD):\s*)+/i, ''))}</small>` : ''}`]);
   if (d.releasedBy || d.releaseDate) li.push(['Released', `<span class="mono">${esc([d.releaseDate, d.releaseTime].filter(Boolean).join(' ') || '—')}</span>${d.releasedBy ? `<small>by ${esc(d.releasedBy)}</small>` : ''}`]);
   if (d.pickedUpAt) li.push(['Picked up', `<span class="mono">${esc(d.pickedUpAt)}</span>${d.pickedUpBy || d.deliveredTo ? `<small>${esc([d.pickedUpBy && 'by ' + d.pickedUpBy, d.deliveredTo && 'to ' + d.deliveredTo].filter(Boolean).join(' · '))}</small>` : ''}`]);
   if (mode === 'air' && replyText(d)) li.push(['Dispatch reply', esc(replyText(d))]);

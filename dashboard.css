@@ -1125,6 +1125,10 @@ td.late {font-weight:600}
 #app.day .step.main {background:#bd4210;color:#fff}
 #app.day .step.main:hover {background:#a3360b;color:#fff}
 #record>.steps {margin:4px 0 18px}
+td .item .came {font-size:11px;line-height:1.3;color:var(--muted)}
+#queue tbody tr[data-row]:has(.came),.compact #queue tbody tr[data-row]:has(.came) {height:auto}
+#queue tr[data-row] td:has(.came) {padding-block:8px}
+.compact #queue tr[data-row] td:has(.came) {padding-block:3px}
 td .since {display:block;color:var(--muted);font-size:12px;font-weight:400}
 /* The status badge is a menu: the real select lies over it, unseen. */
 .status-pick {position:relative;display:inline-flex;align-items:center;gap:2px;max-width:100%;border-radius:7px}

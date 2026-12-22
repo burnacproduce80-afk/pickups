@@ -239,7 +239,7 @@ function mountDashboard(host, config) {
       <td><div class="item-line">
         <button data-more="${key}" aria-expanded="${shown}" aria-controls="inline-${n}" aria-label="Quick details for ${esc(i.title)}">${icon('right')}</button>
         <button class="pin-shortcut" data-pin="${key}" aria-pressed="${pinned}" aria-label="${pinLabel}" title="${pinLabel}">${tag(i.board)}${icon('pin')}</button>
-        <button data-key="${key}" aria-label="${esc(i.title+' '+i.project)}" ${state.metric==='action'&&i.reason?`aria-describedby="reason-${n}"`:''}><span class="item"><b>${esc(name)}</b><small>${esc(caption)}</small>
+        <button data-key="${key}" aria-label="${esc(i.title+' '+i.project)}" ${state.metric==='action'&&i.reason?`aria-describedby="reason-${n}"`:''}><span class="item"><b>${esc(name)}</b><small>${esc(caption)}</small>${i.came?`<small class="came">Came in ${esc(shortDay(i.came))}, ${esc(localTime(i.came))}</small>`:''}
           ${state.metric==='action'&&i.reason?`<small class="reason" id="reason-${n}">${esc(i.reason)}</small>`:''}</span></button>
       </div></td>
       <td><button class="owner" data-owner="${owner}" aria-label="Filter by ${owner}">${avatar(i.owner)}${owner}</button></td>
@@ -418,7 +418,7 @@ function mountDashboard(host, config) {
     const fields=[[freight?'Type':'Project',esc(i.project)],['Status',statusPick(i)],[freight?'Driver':'Owner',esc(i.owner||'Unassigned')],
       ['Priority',priority(i)],i.sitting?['Sitting for',esc([i.sitting.text||'Days not known',i.sitting.place&&'at '+i.sitting.place,i.sitting.since&&'since '+i.sitting.since,i.sitting.seen&&'last seen '+i.sitting.seen].filter(Boolean).join(', '))]:
       ['Due',i.due instanceof Date?i.due.toLocaleString():i.due||'No date'],
-      ['Hold reason',esc(i.blocker||'None')],['Notes',esc(i.notes||'—')],['Last update',i.updated?.toLocaleString()||'Unavailable']];
+      ...(i.came?[['Came in',esc(shortDay(i.came)+', '+localTime(i.came))]]:[]),['Hold reason',esc(i.blocker||'None')],['Notes',esc(i.notes||'—')],['Last update',i.updated?.toLocaleString()||'Unavailable']];
     if (i.reason && i.reason!==i.blocker) {
       if (i.reason===i.notes) fields.find(([name])=>name==='Notes')[0]='Needs action';
       else fields.push(['Needs action',esc(i.reason)]);

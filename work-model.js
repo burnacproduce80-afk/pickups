@@ -59,7 +59,12 @@ const WorkModel = (() => {
       action?.t || 'Waiting for pickup readiness' : null;
     const completedAt = instant(({air:'Picked up',smp:'Delivered',trl:'Back'})[board]===status &&
       ({air:d.pickedUpAt,smp:d.deliveredAt,trl:d.backAt})[board]);
-    const history=[['Requested',d.requestedAt],['Dispatch reply',d.replyAt],['Email received',d.lastEmailAt],
+    // When the message about it first came in. Only pick ups and samples start with one email.
+    // The email checks save it in local time, without an offset.
+    const first = ({farm:d.announcedAt,smp:d.requestedAt})[board];
+    const local = /^(\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?)(\.\d+)?$/.exec(first||'');
+    const came = local ? new Date(local[1]) : instant(first);
+    const history=[[board==='farm'?'First email':'Requested',came||d.requestedAt],['Dispatch reply',d.replyAt],['Email received',d.lastEmailAt],
       ['Inventory check',d.sheetAt],['Edited',d.editedAt],[status,completedAt]]
       .map(([label,value])=>[label,instant(value)]).filter(([,at])=>at).sort((a,b)=>a[1]-b[1]);
     const updated=history.at(-1)?.[1];
@@ -69,7 +74,7 @@ const WorkModel = (() => {
     const n = +d.days || 0, over = /^before/i.test(d.sinceText||'');
     const sitting = board==='trl' ? {days:n, text:n ? n+(over?'+':'')+(n===1 && !over?' day':' days') : '', since:d.sinceText||'', seen:/^[A-Z][a-z]{2} \d/.test(d.sheetAt||'')?d.sheetAt:'', place:d.location||''} : null;
     return {board,id:d.id,project,sitting,title:String(title),status,owner:d.driverName?.trim()||null,
-      closed,blocker,due,updated,history,completedAt,notes:d.notes,
+      closed,blocker,due,came,updated,history,completedAt,notes:d.notes,
       alert:action?.k,reason:action?.t,details:details.filter(([,v])=>v),extra:[d.awb,d.pl,d.so,d.location,d.product,d.items,d.pickupLocation].join(' ')};
   }
   // A refresh replaces only the selected subscriptions, retaining their last successful reads.

@@ -149,3 +149,10 @@ test('Trailers say how long they have been sitting, the longest first', () => {
   assert.deepEqual(select(list,{board:'trl',sort:'due',reverse:true},now).queue.map(i=>i.id),['D','C','A','B']);
   assert.equal(adapt('air',{id:'X',days:3},{project:'Airport',status:'Check',fields:[],time:()=>null}).sitting,null);
 });
+
+test('Pick ups and samples say when the message first came in', () => {
+  const came=(board,d)=>adapt(board,{id:'A',...d},{project:board,status:'Scheduled',fields:[],time:()=>null}).came;
+  assert.equal(+came('farm',{announcedAt:'2026-12-22T08:51:00',lastEmailAt:'2026-12-22T11:00:00'}),+new Date(2026,11,22,8,51));
+  assert.equal(+came('smp',{requestedAt:'2026-12-21T14:11:36.9380000'}),+new Date(2026,11,21,14,11,36));
+  for(const [board,d] of [['farm',{}],['smp',{requestedAt:''}],['air',{requestedAt:'2026-12-21T14:11:36'}]]) assert.ok(!came(board,d));
+});
