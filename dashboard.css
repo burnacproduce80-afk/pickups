@@ -1125,6 +1125,7 @@ td.late {font-weight:600}
 #app.day .step.main {background:#bd4210;color:#fff}
 #app.day .step.main:hover {background:#a3360b;color:#fff}
 #record>.steps {margin:4px 0 18px}
+td .since {display:block;color:var(--muted);font-size:12px;font-weight:400}
 /* The status badge is a menu: the real select lies over it, unseen. */
 .status-pick {position:relative;display:inline-flex;align-items:center;gap:2px;max-width:100%;border-radius:7px}
 .status-pick svg {width:14px;height:14px;flex:none;color:var(--muted)}

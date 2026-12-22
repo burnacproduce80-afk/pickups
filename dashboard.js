@@ -202,6 +202,7 @@ function mountDashboard(host, config) {
   const localTime=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   const shortDay=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
   function dueText(i) {
+    if (i.sitting) return i.sitting.text?(i.closed?'Sat ':'Sitting ')+i.sitting.text:'Days not known';
     if (!i.day) return 'No date';
     const day=i.day===isoDay(now)?'Today':i.day===isoDay(shift(now,-1))?'Yesterday':i.day===isoDay(shift(now,1))?'Tomorrow':shortDay(new Date(i.end));
     return day+(i.due instanceof Date?' · '+localTime(i.due):'');
@@ -232,7 +233,7 @@ function mountDashboard(host, config) {
     const owner=esc(i.owner||'Unassigned');
     const po=freight && i.title.match(/^(PO .+?) · (.+)$/);
     const name=po?po[2]:i.title;
-    const caption=(po?po[1]+' · ':'')+(freight?names[i.board]:i.project);
+    const caption=(po?po[1]+' · ':'')+(freight?names[i.board]:i.project)+(i.sitting?.place?' · '+i.sitting.place:'');
     const pinLabel=(pinned?'Unpin ':'Pin ')+esc(i.title);
     return `<tr data-row="${key}">
       <td><div class="item-line">
@@ -242,7 +243,7 @@ function mountDashboard(host, config) {
           ${state.metric==='action'&&i.reason?`<small class="reason" id="reason-${n}">${esc(i.reason)}</small>`:''}</span></button>
       </div></td>
       <td><button class="owner" data-owner="${owner}" aria-label="Filter by ${owner}">${avatar(i.owner)}${owner}</button></td>
-      <td>${statusPick(i)}</td><td class="${i.overdue?'late':''}">${i.overdue?'<span class="sr">Overdue </span>':''}${dueText(i)}</td>
+      <td>${statusPick(i)}</td><td class="${i.overdue?'late':''}">${i.overdue?'<span class="sr">Overdue </span>':''}${dueText(i)}${i.sitting?.since?`<small class="since">since ${esc(i.sitting.since)}${i.sitting.seen&&!i.closed?`<br>last seen ${esc(i.sitting.seen)}`:''}</small>`:''}</td>
       <td class="${state.metric==='action'?'steps':''}">${state.metric==='action'?steps(i):priority(i)}</td>
     </tr>
     <tr class="inline" id="inline-${n}" ${shown?'':'hidden'}><td colspan="5">
@@ -261,6 +262,7 @@ function mountDashboard(host, config) {
     const chips={board:projects[state.board],owner:state.owner,metric:metrics[state.metric]||names[state.metric],query:state.query,sort:cols[state.sort]};
     const filters=Object.entries(chips).filter(([k,v])=>v && !(k==='metric' && ['action','closed'].includes(state.metric)));
     const headings=Object.entries(cols).map(([k,title])=>{
+      if (k==='due' && state.board==='trl') title='Sitting for';
       if (k==='priority' && state.metric==='action') return '<th scope="col">Next step</th>';
       const selected=k===state.sort;
       return `<th scope="col" aria-sort="${selected?state.reverse?'descending':'ascending':'none'}"><button data-sort="${k}">${title}${selected?(state.reverse?' ↓':' ↑'):k==='title'?icon('sort'):''}</button></th>`;
@@ -414,7 +416,8 @@ function mountDashboard(host, config) {
     $('pin-current').innerHTML=icon('pin')+(monitorKeys.includes(i?.key)?'Unpin':'Pin');
     if (!i) { $('record').innerHTML='<h2 id="item-title">Record no longer available</h2>';return; }
     const fields=[[freight?'Type':'Project',esc(i.project)],['Status',statusPick(i)],[freight?'Driver':'Owner',esc(i.owner||'Unassigned')],
-      ['Priority',priority(i)],['Due',i.due instanceof Date?i.due.toLocaleString():i.due||'No date'],
+      ['Priority',priority(i)],i.sitting?['Sitting for',esc([i.sitting.text||'Days not known',i.sitting.place&&'at '+i.sitting.place,i.sitting.since&&'since '+i.sitting.since,i.sitting.seen&&'last seen '+i.sitting.seen].filter(Boolean).join(', '))]:
+      ['Due',i.due instanceof Date?i.due.toLocaleString():i.due||'No date'],
       ['Blocker',esc(i.blocker||'None')],['Notes',esc(i.notes||'—')],['Last update',i.updated?.toLocaleString()||'Unavailable']];
     if (i.reason && i.reason!==i.blocker) {
       if (i.reason===i.notes) fields.find(([name])=>name==='Notes')[0]='Needs action';

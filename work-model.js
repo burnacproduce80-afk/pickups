@@ -29,7 +29,8 @@ const WorkModel = (() => {
     const rank = overdue ? 0 : blocked ? 1 : dueToday ? 2 : day ? 3 : 4;
     return {...item, key:item.board+'/'+item.id, priority, day, end, overdue, dueToday, blocked, open, rank};
   }
-  const order = (a,b) => a.rank-b.rank || a.end-b.end || levels.indexOf(a.priority)-levels.indexOf(b.priority) || a.id.localeCompare(b.id) || a.key.localeCompare(b.key);
+  const longest = (a,b) => (b.sitting?.days||0)-(a.sitting?.days||0);     // trailers: the longest stay first
+  const order = (a,b) => a.rank-b.rank || a.end-b.end || levels.indexOf(a.priority)-levels.indexOf(b.priority) || longest(a,b) || a.id.localeCompare(b.id) || a.key.localeCompare(b.key);
   function select(items, {board,owner,query='',metric,sort,reverse}={}, now=new Date()) {
     const term = query.trim().toLowerCase();
     const base = items.filter(i => (!board || board===i.board) && (!owner || owner===(i.owner||'Unassigned')) &&
@@ -41,7 +42,7 @@ const WorkModel = (() => {
     // Needs action keeps the boards' order: late, needs a driver, trailers, check, did it arrive.
     if (metric==='action' && !sort) queue.sort((a,b)=>alerts.indexOf(a.alert)-alerts.indexOf(b.alert) || order(a,b));
     if (sort) queue.sort((a,b)=>{
-      const diff = sort==='due' ? a.end-b.end : sort==='priority' ? levels.indexOf(a.priority)-levels.indexOf(b.priority)
+      const diff = sort==='due' ? a.end-b.end || longest(a,b) : sort==='priority' ? levels.indexOf(a.priority)-levels.indexOf(b.priority)
         : String(a[sort]||'Unassigned').localeCompare(String(b[sort]||'Unassigned'));
       return (reverse ? -diff : diff) || order(a,b);
     });
@@ -64,7 +65,10 @@ const WorkModel = (() => {
     const updated=history.at(-1)?.[1];
     const details = fields.flatMap(([,group])=>group.map(([field,name])=>[name,d[field]]));
     details.push(['Dispatch reply',[d.replyBy,d.replyNote].filter(Boolean).join(' · ')],['Email updates',d.emailNotes],['Last email',d.lastEmailSubject],['Return evidence',d.proof]);
-    return {board,id:d.id,project,title:String(title),status,owner:d.driverName?.trim()||null,
+    // Trailers have no deadline. What counts is how long they have been at one place.
+    const n = +d.days || 0, over = /^before/i.test(d.sinceText||'');
+    const sitting = board==='trl' ? {days:n, text:n ? n+(over?'+':'')+(n===1 && !over?' day':' days') : '', since:d.sinceText||'', seen:/^[A-Z][a-z]{2} \d/.test(d.sheetAt||'')?d.sheetAt:'', place:d.location||''} : null;
+    return {board,id:d.id,project,sitting,title:String(title),status,owner:d.driverName?.trim()||null,
       closed,blocker,due,updated,history,completedAt,notes:d.notes,
       alert:action?.k,reason:action?.t,details:details.filter(([,v])=>v),extra:[d.awb,d.pl,d.so,d.location,d.product,d.items,d.pickupLocation].join(' ')};
   }

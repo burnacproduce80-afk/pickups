@@ -138,3 +138,14 @@ test('Needs action lists late loads first, then the boards\' order', () => {
   const {queue}=select(list,{metric:'action'},new Date(2026,11,22,9));
   assert.deepEqual(queue.map(i=>i.id),['late','need','trl','check','old']);
 });
+
+test('Trailers say how long they have been sitting, the longest first', () => {
+  const now=new Date(2026,11,22,9);
+  const trl=(id,d)=>adapt('trl',{id,trailer:id,location:'LCL',...d},{project:'Trailers',status:'Sitting',fields:[],time:()=>null});
+  const list=[trl('A',{days:3,sinceText:'Dec 14 Night',sheetAt:'Dec 17 Night'}),trl('B',{days:34,sinceText:'before Nov 13',sheetAt:'Loblaws yard list'}),trl('C',{days:1}),trl('D',{})];
+  assert.deepEqual(list.map(i=>i.sitting.text),['3 days','34+ days','1 day','']);
+  assert.deepEqual(list.map(i=>i.sitting.seen),['Dec 17 Night','','','']);
+  assert.deepEqual(select(list,{board:'trl'},now).queue.map(i=>i.id),['B','A','C','D']);
+  assert.deepEqual(select(list,{board:'trl',sort:'due',reverse:true},now).queue.map(i=>i.id),['D','C','A','B']);
+  assert.equal(adapt('air',{id:'X',days:3},{project:'Airport',status:'Check',fields:[],time:()=>null}).sitting,null);
+});
