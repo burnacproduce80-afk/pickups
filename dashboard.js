@@ -5,6 +5,8 @@ function mountDashboard(host, config) {
   const $ = id=>root.getElementById(id);
   const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const paths = {
+    moon:'M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z',
+    ring:'M10 3a9 9 0 1 0 11 11H10z M14 2v8h8a9 9 0 0 0-8-8Z',
     expand:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5',
     shrink:'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6',
     pin:'m14 3 7 7-4 1-4 5-1 4-8-8 4-1 5-4zM8 16l-5 5',
@@ -40,7 +42,7 @@ function mountDashboard(host, config) {
   const tag = b=>`<span class="tile b${boards.indexOf(b)}">${icon(b)}</span>`;
   const freight=boards.includes('air');
   const metrics={overdue:'Overdue',dueToday:'Due today',blocked:'Blocked',open:'Open work'};
-  const names={overview:'Overview',mine:'My work',health:freight?'Boards':'Projects',agenda:'Schedule',action:'Needs action',closed:'Closed',...projects};
+  const names={overview:'Overview',mine:'My work',health:'Workload',agenda:'Coming up',action:'Needs action',closed:'Closed',...projects,...(freight?{air:'Airport'}:{})};
   const prefKey='nrv.dashboard.v1.'+(demo?freight?'dispatch-demo':'sample':config.role);
   let prefs={};
   try { prefs=JSON.parse(localStorage.getItem(prefKey))||{}; } catch {}
@@ -59,15 +61,15 @@ function mountDashboard(host, config) {
     (button||$('find')).focus({preventScroll:true});
   }
   const label = (name,i)=>`<button data-nav="${name}" aria-label="${names[name]}" data-peek-board="${boards.includes(name)?name:''}">
-    ${i==='stack'?'<span class="stack"><i></i><i></i><i></i></span>':icon(i)}<span>${names[name]}</span>
-    ${boards.includes(name)?`<small id="count-${name}"></small>`:''}</button>`;
+    ${icon(i)}<span>${names[name]}</span>
+    ${boards.includes(name)||name==='action'?`<small id="count-${name}"></small>`:''}</button>`;
   const toggle=(id,name,i)=>`<button id="${id}" title="${name}" aria-label="${name}">${icon(i)}<span>${name}</span></button>`;
   const only=(id,name,i)=>`<button id="${id}" aria-label="${name}" title="${name}">${icon(i)}</button>`;
   // Three translucent faces per icon. Only the decorative artwork tilts.
   function crystal(k,index) {
     const [base,light,shade]=[
       ['#ff5849','#ffddd1','#b6133a'], ['#ff8128','#fff6c6','#c63b05'],
-      ['#ffc032','#fff9d9','#cc5701'], ['#ff6198','#ffe4df','#a1104c']
+      ['#ffc032','#fff9d9','#cc5701'], ['#9470fb','#fbeaff','#59349d']
     ][index];
     const paint=name=>`url(#${k}-${name})`;
     const body=[
@@ -105,17 +107,19 @@ function mountDashboard(host, config) {
       <aside id="sidebar">
         <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#ff9d4f" d="M2 30 9 6h7L9 30z"/><path fill="#ff5d4c" d="M9 6h8l10 24h-8z"/><path fill="#ffe38d" d="M20 30 27 6h7l-7 24z"/></svg><strong>NRV Dash</strong>${only('collapse','Collapse navigation','panel')}</div>
         <nav aria-label="Workspace">
-          ${label('overview','overview')}${demo?label('mine','user'):label('action','action')}
-          ${demo && freight?label('action','action'):''}${label('health','stack')}${label('agenda','calendar')}${label('closed','check')}
-          <h3>${freight?'Boards':'Projects'}</h3>${boards.map(b=>label(b,b)).join('')}
+          ${label('overview','overview')}
+          <h3>${freight?'Dispatch':'Projects'}</h3>
+          ${freight?label('action','action'):''}${boards.map(b=>label(b,b)).join('')}
           <h3>Views</h3>
+          ${demo?label('mine','user'):''}${label('closed','check')}
           ${toggle('save','Save filters','save')}${toggle('restore','Saved view','overview')}
         </nav>
         <div class="bottom">
           <small id="mobile-sync"></small>
+          ${toggle('theme','Dark mode','moon')}
           ${toggle('arrange','Edit layout','sliders')}
           ${toggle('density','Compact rows','density')}
-          ${!demo?toggle('boards','Dispatch boards','source'):''}
+          ${!demo?toggle('boards','Open dispatch','source'):''}
           <div class="profile"><b>${demo?'A':config.role==='admin'?'A':'T'}</b><span>${demo?'Ari':config.role==='admin'?'Admin':'Team'}<small>${demo?'Sample workspace':'NRV Dispatch'}</small></span>
           ${!demo?only('logout','Sign out','exit'):''}</div>
         </div>
@@ -123,9 +127,9 @@ function mountDashboard(host, config) {
       <dialog id="sheet" aria-label="Navigation"></dialog>
       <main>
         <header id="bar">
-          ${only('menu','Open navigation','menu')}<h1 id="title">Overview</h1>
+          ${only('menu','Open navigation','menu')}<div class="page-name"><h1 id="title">Overview</h1><small id="date-line"></small></div>
           ${demo?'<button class="sample" id="sample" title="Switch sample workspace">Sample data '+icon('down')+'</button>':''}
-          <div class="search">${icon('search')}<input type="search" id="find" aria-label="Search work" autocomplete="off" placeholder="Search work…"><button id="quick" title="Command palette (Ctrl K)" aria-label="Open command palette"><kbd>Ctrl K</kbd></button></div>
+          <div class="search">${icon('search')}<input type="search" id="find" aria-label="Search work" autocomplete="off" placeholder="${freight?'Search PO, driver, location…':'Search work…'}"><button id="quick" title="Command palette (Ctrl K)" aria-label="Open command palette"><kbd>Ctrl K</kbd></button></div>
           <label class="scope">${icon('user')}<select id="scope" aria-label="Filter by ${freight?'driver':'owner'}"></select>${icon('down')}</label>
           <span id="sync"></span><button id="alerts" aria-label="View alerts" title="View alerts">${icon('bell')}<i></i></button>
           ${toggle('refresh','Refresh','refresh')}
@@ -133,7 +137,11 @@ function mountDashboard(host, config) {
         <div class="content">
           <div id="errors"></div><div role="status" class="sr" id="announce"></div>
           <div id="metrics">${Object.entries(metrics).map(([k,name],i)=>`<button class="metric ${k}" data-metric="${k}" aria-pressed="false">
-            ${crystal(k,i)}<span>${name}</span><strong id="n-${k}"></strong><i>${icon('check')}</i>
+            <svg class="ribbons" aria-hidden="true" viewBox="0 0 300 150" preserveAspectRatio="none">
+              <path d="M-10 148 Q68 116 135 128 T310 46 V160H-10Z" fill="#fff" fill-opacity=".28"/>
+              <path d="M-10 166 C95 110 201 170 310 79 V165H-10Z" fill="#fff" fill-opacity=".28"/>
+              ${Array.from({length:9},(_,j)=>`<path d="M80 ${149+j*3} C170 ${106+j*3} 205 ${140+j*3} 311 ${8+j*6}" fill="none" stroke="#fff" stroke-width=".85" opacity=".43"/>`).join('')}
+            </svg>${crystal(k,i)}<span>${name}</span><strong id="n-${k}"></strong><small aria-hidden="true" id="sub-${k}"></small><i>${icon('check')}</i>
           </button>`).join('')}</div>
           <div id="layout-tools" hidden>
             <b>Panel layout</b>
@@ -156,7 +164,7 @@ function mountDashboard(host, config) {
       </div>
       <dialog id="palette" aria-labelledby="palette-title">
         <div class="dh"><h2 id="palette-title"></h2>${only('cancel','Close','close')}</div>
-        <input type="search" id="lookup" placeholder="Search records or go to a board…" aria-label="Search records and boards" autocomplete="off">
+        <input type="search" id="lookup" placeholder="Search records or jump to a view…" aria-label="Search records and views" autocomplete="off">
         <div id="choices"></div>
       </dialog>
       <dialog id="detail" aria-labelledby="item-title">
@@ -167,6 +175,9 @@ function mountDashboard(host, config) {
   const rail=matchMedia('(min-width:720px) and (max-width:1199px)');
   const phone=matchMedia('(max-width:719px)');
   function layout() {
+    $('app').classList.toggle('day',!prefs.dark);
+    $('theme').setAttribute('aria-pressed',!!prefs.dark);
+    $('find').placeholder=phone.matches?'Search…':freight?'Search dispatch…':'Search work…';
     const collapsed= !phone.matches && (rail.matches ? !prefs.expandRail : !!prefs.collapsed);
     $('app').classList.toggle('rail',collapsed);
     $('app').classList.toggle('compact',!!prefs.dense);
@@ -205,12 +216,16 @@ function mountDashboard(host, config) {
   function row(i,n) {
     const key=esc(i.key), shown=expanded===i.key, pinned=monitorKeys.includes(i.key);
     const owner=esc(i.owner||'Unassigned');
+    const po=freight && i.title.match(/^(PO .+?) · (.+)$/);
+    const name=po?po[2]:i.title;
+    const caption=(po?po[1]+' · ':'')+(freight?names[i.board]:i.project);
     const pinLabel=(pinned?'Unpin ':'Pin ')+esc(i.title);
     return `<tr data-row="${key}">
       <td><div class="item-line">
         <button data-more="${key}" aria-expanded="${shown}" aria-controls="inline-${n}" aria-label="Quick details for ${esc(i.title)}">${icon('right')}</button>
         <button class="pin-shortcut" data-pin="${key}" aria-pressed="${pinned}" aria-label="${pinLabel}" title="${pinLabel}">${tag(i.board)}${icon('pin')}</button>
-        ${openBtn(i,`<span class="item"><b>${esc(i.title)}</b><small>${esc(i.project)}</small></span>`)}
+        <button data-key="${key}" aria-label="${esc(i.title+' '+i.project)}" ${state.metric==='action'&&i.reason?`aria-describedby="reason-${n}"`:''}><span class="item"><b>${esc(name)}</b><small>${esc(caption)}</small>
+          ${state.metric==='action'&&i.reason?`<small class="reason" id="reason-${n}">${esc(i.reason)}</small>`:''}</span></button>
       </div></td>
       <td><button class="owner" data-owner="${owner}" aria-label="Filter by ${owner}">${avatar(i.owner)}${owner}</button></td>
       <td>${badge(i)}</td><td class="${i.overdue?'late':''}">${i.overdue?'<span class="sr">Overdue </span>':''}${dueText(i)}</td>
@@ -223,20 +238,22 @@ function mountDashboard(host, config) {
         ${openBtn(i,'Full details '+icon('right'))}</div></div></td></tr>`;
   }
 
-  const cols={title:'Work item',owner:freight?'Driver':'Owner',status:'Status',due:'Due',priority:'Priority'};
+  const cols={title:freight?'Dispatch item':'Work item',owner:freight?'Driver':'Owner',status:'Status',due:'Due',priority:'Priority'};
   function renderQueue(pending,missing) {
     const n=data.queue.length, pageSize=prefs.dense?10:7;
     state.page=Math.min(state.page,Math.max(0,Math.ceil(n/pageSize)-1));
     const start=state.page*pageSize;
     const chips={board:projects[state.board],owner:state.owner,metric:metrics[state.metric]||names[state.metric],query:state.query,sort:cols[state.sort]};
-    const filters=Object.entries(chips).filter(([,v])=>v);
+    const filters=Object.entries(chips).filter(([k,v])=>v && !(k==='metric' && ['action','closed'].includes(state.metric)));
     const headings=Object.entries(cols).map(([k,title])=>{
       const selected=k===state.sort;
       return `<th scope="col" aria-sort="${selected?state.reverse?'descending':'ascending':'none'}"><button data-sort="${k}">${title}${selected?(state.reverse?' ↓':' ↑'):k==='title'?icon('sort'):''}</button></th>`;
     }).join('');
-    $('queue').innerHTML=`<div class="heading"><h2>${icon('queue')}Priority queue <em>${pending?'…':missing?'—':n}</em></h2>
+    const queueTitle=state.metric==='closed'?'Closed work':state.metric==='action'?'Needs action':'Priority queue';
+    $('queue').setAttribute('aria-label',queueTitle);
+    $('queue').innerHTML=`<div class="heading"><h2>${icon('queue')}${queueTitle} <em>${pending?'…':missing?'—':n}</em></h2>
       <div class="segment" role="group" aria-label="Work status"><i class="lens"></i>
-        <button data-status="open" aria-pressed="${state.metric!=='closed'}">Open</button>
+        <button data-status="open" aria-pressed="${!state.metric||state.metric==='open'}">Open</button>
         <button data-status="closed" aria-pressed="${state.metric==='closed'}">Closed</button>
       </div></div>
       ${filters.length?`<div class="chips">${filters.map(([k,v])=>`<button data-remove="${k}" aria-label="Remove ${esc(v)}"><span>${esc(v)}</span>${icon('close')}</button>`).join('')}<button data-clear>Clear all</button></div>`:''}
@@ -246,19 +263,20 @@ function mountDashboard(host, config) {
         <button id="closed">${state.metric==='closed'?'View open work':'View closed'}${icon('right')}</button></footer>`:
       noData(missing?'Records unavailable':filters.length?'No matching work<br><button data-clear>Reset filters</button>':'No open work')}`;
   }
+  let agendaOpen=false;
   function renderSide(fallback) {
     const {base}=data;
     const upcoming=base.filter(i=>i.open && i.day && !i.overdue).map(i=>({...i,at:new Date(i.end)}));
     const schedule=events.filter(e=>+e.at>=+now && base.some(i=>i.key===e.key));
     const agenda=[...schedule,...upcoming].sort((a,b)=>a.at-b.at);
     const blocked=base.filter(i=>i.blocked);
-    const more=navTarget==='agenda'||focused==='agenda';
-    $('agenda').innerHTML=`<div class="heading"><h2>${icon('calendar')}${demo?'Schedule':'Deadlines'}</h2><small>${shortDay(now)}</small></div>
+    const more=agendaOpen||navTarget==='agenda'||focused==='agenda';
+    $('agenda').innerHTML=`<div class="heading"><h2>${icon('calendar')}${demo?'Coming up':'Deadlines'}</h2><small>${shortDay(now)}</small></div>
       ${fallback || (agenda.length?`<div class="timeline">${agenda.slice(0,more?agenda.length:3).map((i,j)=>{
         const today=isoDay(i.at)===isoDay(now);
         const time=i.day && typeof i.due==='string' ? (today?'Today':shortDay(i.at)) : (today?'':shortDay(i.at)+' ')+localTime(i.at);
         return openBtn(i,`<time>${esc(time)}</time><i></i><span><b>${esc(i.title)}</b><small>${esc(i.project)}${i.day?' · Deadline':''}</small></span>${j===0?'<em>Next</em>':''}`);
-      }).join('')}</div>${agenda.length>3 && focused!=='agenda'?`<button id="all-agenda">${more?'Show less':'Full schedule'}${icon('right')}</button>`:''}`:noData('No upcoming deadlines'))}`;
+      }).join('')}</div>${agenda.length>3 && focused!=='agenda'?`<button id="all-agenda">${more?'Show less':'Show all'}${icon('right')}</button>`:''}`:noData('No upcoming deadlines'))}`;
     $('blocks').innerHTML=`<div class="heading"><h2>${icon('blocked')}Blocked <em>${fallback?'—':blocked.length}</em></h2>
       ${blocked.length?'<button data-filter="blocked">View all '+icon('right')+'</button>':''}</div>
       ${fallback || blocked.slice(0,focused==='blocks'?blocked.length:3).map(i=>openBtn(i,`<span class="item"><b>${esc(i.title)}</b><small>${esc(i.blocker)} · ${esc(i.owner||'Unassigned')}</small></span>${icon('right')}`)).join('') || noData('No blockers')}`;
@@ -266,13 +284,59 @@ function mountDashboard(host, config) {
     $('activity').hidden=!recent.length;
     $('activity').innerHTML=`<div class="heading"><h2>${icon('activity')}Recent activity</h2></div>`+
       recent.map(i=>openBtn(i,`${tag(i.board)}<span class="item"><b>${esc(i.title)}</b><small>${esc(i.status)} · ${shortDay(i.updated)} · ${localTime(i.updated)}</small></span>`)).join('');
-    $('health').innerHTML=`<div class="heading"><h2>${icon('open')}${freight?'Board':'Project'} health</h2></div>`+
-      boards.filter(b=>!state.board||state.board===b).map(b=>{
-        const list=base.filter(i=>i.board===b);
-        const unavailable=!sources[b].items;
-        return `<button data-board="${b}">${tag(b)}<b>${projects[b]}</b>${unavailable?'<small>Unavailable</small>':`<span>${list.filter(i=>i.open).length} open</span><span class="warning">${list.filter(i=>i.blocked).length} blocked</span>`}${icon('right')}</button>`;
-      }).join('');
+    renderWorkload(fallback);
     renderChart();
+  }
+
+  // The ring and legend use the same filtered, open records as the KPI.
+  function renderWorkload(fallback) {
+    const panel=$('health');
+    const title=`<div class="heading"><h2>${icon('ring')}Open by ${freight?'type':'project'}</h2></div>`;
+    const missing=boards.some(b=>(!state.board||state.board===b)&&!sources[b].items);
+    if (missing) {
+      panel.onpointerover=panel.onpointerleave=panel.onfocusin=panel.onfocusout=panel.onclick=null;
+      panel.innerHTML=title+(fallback||noData('Totals unavailable'));
+      return;
+    }
+    const groups=boards.filter(b=>!state.board||state.board===b).map(b=>{
+      const list=data.base.filter(i=>i.board===b && i.open);
+      return {b,count:list.length,blocked:list.filter(i=>i.blocked).length};
+    });
+    const total=data.counts.open;
+    let used=0;
+    const sectors=groups.map(({b,count})=>{
+      if (!count) return '';
+      const length=count/total*100, gap=length===100?0:Math.min(1.1,length*.14);
+      const start=used;
+      used+=length;
+      return `<circle class="part b${boards.indexOf(b)}" data-sector="${b}" pathLength="100" cx="60" cy="60" r="49" stroke-dasharray="${length-gap} ${100-length+gap}" stroke-dashoffset="${-start-gap/2}"/>`;
+    }).join('');
+    const legend=groups.map(({b,count,blocked})=>`<button data-board="${b}" class="series b${boards.indexOf(b)}" aria-label="${esc(projects[b])}, ${count} open, ${blocked} blocked">
+      <i></i><span>${esc(names[b])}</span>${focused==='health'?`<small>${blocked} blocked</small>`:''}<b>${count}</b></button>`).join('');
+    const signature=JSON.stringify([groups,focused==='health',freight]);
+    if(panel.dataset.signature===signature && panel.querySelector('.mix')) return;
+    panel.dataset.signature=signature;
+    panel.innerHTML=title+`<div class="mix">
+      <div class="wheel" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="49"/>${sectors}</svg>
+        <div><b class="${total>999?'long-total':''}">${total}</b><small>Open</small></div></div><div class="legend">${legend}</div></div>`;
+    const pick=b=>{
+      const active=groups.find(g=>g.b===b);
+      for(const node of panel.querySelectorAll('[data-sector],.series')){
+        const match=(node.dataset.sector||node.dataset.board)===b;
+        node.classList.toggle('highlight',match);
+        node.classList.toggle('dim',!!active&&!match&&node.matches('.part'));
+      }
+      panel.querySelector('.wheel b').textContent=active?active.count:total;
+      panel.querySelector('.wheel small').textContent=active && total?Math.round(100*active.count/total)+'%':'Open';
+    };
+    const groupOf=target=>target?.closest?.('[data-sector],[data-board]')?.dataset;
+    const over=e=>{const g=groupOf(e.target);pick(g?.sector||g?.board);};
+    panel.onpointerover=panel.onfocusin=over;
+    panel.onpointerleave=panel.onfocusout=()=>pick();
+    panel.onclick=e=>{
+      const b=e.target.dataset.sector;
+      if(b)panel.querySelector('[data-board="'+b+'"]').click();
+    };
   }
   function renderChart() {
     const done=data.base.filter(i=>i.completedAt && i.completedAt<=now);
@@ -319,10 +383,13 @@ function mountDashboard(host, config) {
     $('pin-current').hidden=!i;
     $('pin-current').innerHTML=icon('pin')+(monitorKeys.includes(i?.key)?'Unpin':'Pin');
     if (!i) { $('record').innerHTML='<h2 id="item-title">Record no longer available</h2>';return; }
-    const fields=[[freight?'Board':'Project',esc(i.project)],['Status',badge(i)],[freight?'Driver':'Owner',esc(i.owner||'Unassigned')],
+    const fields=[[freight?'Type':'Project',esc(i.project)],['Status',badge(i)],[freight?'Driver':'Owner',esc(i.owner||'Unassigned')],
       ['Priority',priority(i)],['Due',i.due instanceof Date?i.due.toLocaleString():i.due||'No date'],
       ['Blocker',esc(i.blocker||'None')],['Notes',esc(i.notes||'—')],['Last update',i.updated?.toLocaleString()||'Unavailable']];
-    if (i.reason) fields.push(['Needs action',esc(i.reason)]);
+    if (i.reason && i.reason!==i.blocker) {
+      if (i.reason===i.notes) fields.find(([name])=>name==='Notes')[0]='Needs action';
+      else fields.push(['Needs action',esc(i.reason)]);
+    }
 
     $('record').innerHTML=`<small>${esc(i.id)}</small><h2 id="item-title">${esc(i.title)}</h2>
       <dl>${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
@@ -364,7 +431,20 @@ function mountDashboard(host, config) {
     $('title').textContent=names[nav];$('title').title=names[nav];
     for (const b of root.querySelectorAll('[data-nav]')) b.setAttribute('aria-current',b.dataset.nav===nav?'page':'false');
     for (const b of boards) $('count-'+b).textContent=sources[b].items?all.filter(i=>i.board===b&&!i.closed).length:'–';
+    if ($('count-action')) $('count-action').textContent=boards.every(b=>sources[b].items)?universe.filter(i=>i.alert).length:'–';
+    $('date-line').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+    const open=data.base.filter(i=>i.open);
+    const unassigned=open.filter(i=>!i.owner).length;
+    const waiting=open.filter(i=>i.blocked && i.overdue).length;
+    const assigned=open.filter(i=>i.dueToday&&i.owner).length;
+    const summaries={
+      overdue:data.counts.overdue?(waiting?waiting+' blocked':'Past deadline'):'All caught up',
+      dueToday:data.counts.dueToday?assigned+' assigned':'None due today',
+      blocked:data.counts.blocked?(waiting?waiting+' overdue':'Needs review'):'No blockers',
+      open:open.length?(unassigned?unassigned+' unassigned':'All assigned'):'Queue clear'
+    };
     for (const k in metrics) {
+      $('sub-'+k).textContent=incomplete?'':summaries[k];
       const num=$('n-'+k);
       const old=num.textContent;
       num.textContent=incomplete?pending?'':'Unavailable':data.counts[k];
@@ -403,12 +483,17 @@ function mountDashboard(host, config) {
     Object.assign(state,{page:0},patch);
     $('find').value=state.query;
     render();
+    if (!('query' in patch && Object.keys(patch).length===1) && !reduced.matches) {
+      const rows=$('queue').querySelectorAll('tr[data-row]');
+      rows.forEach((row,n)=>row.animate?.([{opacity:.38,transform:'translateY(5px)'},{opacity:1,transform:'none'}],
+        {delay:n*22,duration:200,fill:'backwards',easing:'ease-out'}));
+    }
   }
   const reset={board:'',owner:'',query:'',metric:'',sort:'',reverse:false};
   function navigate(n) {
-    focused='';
+    focused='';agendaOpen=false;
     $('sheet').close();
-    if (n==='agenda'||n==='health') {
+    if (n==='agenda') {
       change({},n);
       $(n).focus({preventScroll:true});$(n).scrollIntoView({block:'start'});
     } else {
@@ -460,7 +545,12 @@ function mountDashboard(host, config) {
       change({sort,reverse:state.sort===sort&&!state.reverse});
       root.querySelector('[data-sort="'+sort+'"]').focus({preventScroll:true});return;
     }
-    if (board) { change({board});window.scrollTo(0,0);return; }
+    if (board) {
+      change({board:board===state.board?'':board,metric:''});
+      $('queue').scrollIntoView({block:'start'});
+      $('queue').querySelector('[data-status]')?.focus({preventScroll:true});
+      return;
+    }
     if (days) { state.range=+days;renderChart();return; }
     if (retry) return reload([retry]);
     switch(b.id) {
@@ -470,10 +560,14 @@ function mountDashboard(host, config) {
       case 'boards': leave();break;
       case 'logout': config.signOut();break;
       case 'closed': change({metric:state.metric==='closed'?'':'closed'});break;
-      case 'all-agenda': change({},navTarget==='agenda'?'':'agenda');$('agenda').focus();break;
+      case 'all-agenda': agendaOpen=!(agendaOpen||navTarget==='agenda');navTarget='';render();$('agenda').focus({preventScroll:true});break;
       case 'prev':case 'next':
         state.page+=b.id==='next'?1:-1;render();
         root.querySelector('tbody tr[data-row] button[data-key]')?.focus({preventScroll:true});$('queue').scrollIntoView({block:'nearest'});break;
+      case 'theme':
+        prefs.dark=!prefs.dark;persist();layout();
+        animate($('app'),[{opacity:.75},{opacity:1}],190);
+        break;
       case 'density': prefs.dense=!prefs.dense;persist();layout();render();break;
       case 'menu': $('sheet').append($('sidebar'));$('sheet').showModal();break;
       case 'collapse':
@@ -522,7 +616,11 @@ function mountDashboard(host, config) {
   const triggers='.metric,[data-peek-board]:not([data-peek-board=""]),[data-row] [data-key],[data-row] .owner,[data-row] .badge,[data-board]';
   function hidePreview() {
     clearTimeout(previewTimer); clearTimeout(hideTimer);
-    previewTarget?.removeAttribute('aria-describedby');
+    if (previewTarget) {
+      const reason=previewTarget.querySelector('.reason');
+      if (reason) previewTarget.setAttribute('aria-describedby',reason.id);
+      else previewTarget.removeAttribute('aria-describedby');
+    }
     previewTarget=null;
     peek.hidden=true;peek.replaceChildren();
   }
@@ -539,7 +637,7 @@ function mountDashboard(host, config) {
       list=data.base.filter(i=>i[metric]);
       heading=metrics[metric];
     } else if (b) {
-      list=universe.filter(i=>i.board===b && i.open);
+      list=(board?data.base:universe).filter(i=>i.board===b && i.open);
       heading=projects[b];
     } else if (!item) return hidePreview();
     previewTarget=el;
@@ -558,7 +656,7 @@ function mountDashboard(host, config) {
     peek.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
   }
   function preview(e) {
-    if (!fine.matches || e.pointerType==='touch' || peek.contains(e.target)) return;
+    if (phone.matches || e.target.closest('.legend') || !fine.matches || e.pointerType==='touch' || peek.contains(e.target)) return;
     const el=e.target.closest(triggers);
     if(el===previewTarget && el) {clearTimeout(hideTimer);return;}
     if(!el || (e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) return;
@@ -658,16 +756,16 @@ function mountDashboard(host, config) {
   function fillPalette() {
     const mode=paletteMode, query=$('lookup').value.toLowerCase().trim();
     if(mode==='sample') {
-      $('choices').innerHTML=`<button data-example="dispatch">${icon('farm')}Dispatch boards ${freight?icon('check'):''}</button>
+      $('choices').innerHTML=`<button data-example="dispatch">${icon('farm')}Dispatch ${freight?icon('check'):''}</button>
         <button data-example="tasks">${icon('queue')}Task examples ${!freight?icon('check'):''}</button>`;
       return;
     }
     const list=mode==='alerts'?alerts():universe.filter(i=>[i.title,i.id,i.owner,i.project,i.extra].join(' ').toLowerCase().includes(query));
-    const nav=mode==='command'?['overview','agenda',...boards].filter(n=>names[n].toLowerCase().includes(query))
-      .map(n=>`<button data-go="${n}">${icon(n==='agenda'?'calendar':n)}${names[n]}</button>`).join(''):'';
+    const nav=mode==='command'?['overview',...(freight?['action']:[]),...boards,'closed','agenda'].filter(n=>names[n].toLowerCase().includes(query))
+      .map(n=>`<button data-go="${n}">${icon(n==='agenda'?'calendar':n==='closed'?'check':n)}${names[n]}</button>`).join(''):'';
     $('choices').innerHTML=(nav+list.slice(0,mode==='alerts'?list.length:20).map(i=>
       openBtn(i,`${tag(i.board)}<span class="item"><b>${esc(i.title)}</b><small>${esc(mode==='alerts'?i.reason||i.blocker||'Overdue':i.project)} · ${dueText(i)}</small></span>${badge(i)}`)).join(''))||
-      noData(mode==='alerts'?'No alerts in this view':'No matching records or boards');
+      noData(mode==='alerts'?'No alerts in this view':'No matching records or views');
   }
   $('lookup').oninput=fillPalette;
   $('palette').onkeydown=e=>{
@@ -681,7 +779,7 @@ function mountDashboard(host, config) {
   };
 
   // Layout preferences contain only known widget names and a column width.
-  const initial=[['queue','health','chart'],['agenda','blocks','activity']];
+  const initial=[['queue','chart'],['health','blocks','agenda','activity']];
   const containers=[$('primary'),$('secondary')];
   function setupLayout() {
     const order=prefs.order;
@@ -799,6 +897,7 @@ function mountDashboard(host, config) {
     if (lens) {
       lens.dataset.current=state.metric;
       lens.classList.toggle('closed',state.metric==='closed');
+      lens.querySelector('.lens').hidden=!!state.metric&&!['open','closed'].includes(state.metric);
     }
   }
   function handleControl(b) {
@@ -852,6 +951,16 @@ function mountDashboard(host, config) {
     return true;
   }
 
+  // Use the pointer position for click feedback without moving the hit target.
+  root.addEventListener('pointerdown',e=>{
+    const b=e.target.closest('.metric,#refresh,[data-nav],.segment button');
+    if(!b || reduced.matches || b.disabled) return;
+    const r=b.getBoundingClientRect(),ink=document.createElement('i');
+    ink.className='ripple';ink.setAttribute('aria-hidden','true');
+    ink.style.left=e.clientX-r.left+'px';ink.style.top=e.clientY-r.top+'px';
+    b.append(ink);
+    setTimeout(()=>ink.remove(),480);
+  });
   const resume=()=>{if(!document.hidden && !host.hidden && !editLayout) render();};
   document.addEventListener('visibilitychange',resume);
   window.addEventListener('pageshow',resume);

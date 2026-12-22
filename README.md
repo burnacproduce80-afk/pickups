@@ -2,11 +2,15 @@
 
 This is a static HTML, CSS and JavaScript application. Serve this directory over HTTP with `python -m http.server 8000` or any static web server. There is no build step.
 
-- [Overview](index.html) opens after the existing Firebase login. Use the existing authorized hosting origin for authentication. **Dispatch boards** opens the existing editable interface. **Open in source** opens a specific record there. **Overview** returns to your filters.
+- [Overview](index.html) opens after the existing Firebase login. Use the existing authorized hosting origin for authentication. **Open dispatch** opens the existing editable interface. **Open in source** opens a specific record there. **Overview** returns to your filters.
 - [Sample data](demo.html) runs offline, including from a local file. The default preview uses eight fictional dispatch records and two scheduled events. Use **Sample data → Task examples** to see the original work items. Both examples use local fixtures from `sample.js` and make no Firebase or calendar requests. The sample deadlines and activity are illustrative.
 - Run `node --test work-model.test.js` with Node 20 or newer. The tests use a fixed local clock and mock the source subscription contract.
 
 ## Using the dashboard
+
+- **Needs action** shows the reason each record was flagged. Airport, NRV pick ups, Samples and Trailers open the corresponding filtered lists.
+- **Open by type** shows the distribution of open work for the current search, type and driver. Hover over a segment or focus a legend entry to see its percentage. Select a segment or label to open that queue. The counts on the left always cover the full dispatch workspace.
+- Light mode is the default. **Dark mode** in the sidebar saves a preference on this device.
 
 - Hover over a metric, board, driver, status or work item to preview the matching work. Use the chevron for quick details, or open the title for notes, activity and source fields. Click a metric or board to widen and filter the queue.
 - Hover over a board icon in the queue to reveal a pin, or use **Pin to compare** in an expanded row. The floating panel keeps the two most recent pins across filters. Drag its header to move it, minimize it or reset its position. Pins clear on reload and when records become unavailable.
