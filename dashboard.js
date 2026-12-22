@@ -586,6 +586,7 @@ function mountDashboard(host, config) {
     config.openSource(item);
   }
   root.addEventListener('click',e=>{
+    if (e.target.closest('.status-pick')) {hidePreview();return;} // the status menu, not the row behind it
     const b=e.target.closest('button,[data-row]');
     if (b) hidePreview();
     if (b && handleControl(b)) return;
@@ -650,6 +651,13 @@ function mountDashboard(host, config) {
   });
   $('scope').onchange=e=>change({owner:e.target.value});
   for (const type of ['pointerdown','keydown']) root.addEventListener(type,e=>{ if (e.target.dataset?.set) picking=Date.now(); });
+  // An arrow key on a closed menu would save the next status at once. Open the menu instead.
+  root.addEventListener('keydown',e=>{
+    const s=e.target;
+    if (!s.dataset?.set || !s.showPicker || !CSS.supports('selector(:open)') || s.matches(':open')) return;
+    if (!/^(Arrow|Page|Home$|End$)/.test(e.key)) return;
+    e.preventDefault();s.showPicker();
+  });
   root.addEventListener('focusout',e=>{ if (e.target.dataset?.set) picking=0; });
   root.addEventListener('change',e=>{
     const key=e.target.dataset?.set;
