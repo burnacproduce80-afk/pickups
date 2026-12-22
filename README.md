@@ -18,7 +18,7 @@ This is a static HTML, CSS and JavaScript application. Serve this directory over
 - Hover over a metric, board, driver, status or work item to preview the matching work. Use the chevron for quick details, or open the title for notes, activity and source fields. Click a metric or board to widen and filter the queue.
 - Hover over a board icon in the queue to reveal a pin, or use **Pin to compare** in an expanded row. The floating panel keeps the two most recent pins across filters. Drag its header to move it, minimize it or reset its position. Pins clear on reload and when records become unavailable.
 - **Edit layout** lets you drag panels or move them with buttons. Adjust the column split on wide screens. **Reset** restores the layout. Layout and density are saved locally for this role.
-- Press Ctrl+K or Cmd+K for quick search across accessible boards. Use arrow keys and Enter to open a result. Escape dismisses a preview, dialog or expanded panel. The bell shows overdue, blocked and flagged open work in the current scope.
+- Press Ctrl+K or Cmd+K for quick search across accessible boards. Use arrow keys and Enter to open a result. Escape dismisses a preview, dialog or expanded panel. The bell shows overdue, on-hold and flagged open work in the current scope.
 - Use the 7, 30 or 90 day controls and hover, tap or use the arrow keys to inspect completion counts. The glass illustrations use inline SVG and CSS. Motion follows the system reduced-motion preference.
 
 ## Data and permissions
@@ -34,7 +34,7 @@ The original sign-in and Firestore permissions apply to the four board collectio
 
 The browser's local day determines deadlines. Only dated completion events with a Firestore timestamp or unambiguous ISO timestamp count toward the chart. The chart is hidden when no such evidence exists. Cancelled items are excluded. The existing boards treat “Past - no update” as closed but still flag it for follow-up.
 
-The overview derives urgency from deadlines, blockers and the existing Needs action rules. Check, Off list - check, Arrived - not ready and Not ready yet are treated as blockers. Driver names come from driverName. The shared login has no individual assignment identity. Saved views retain board, queue filter and sort by role on this device. Search text and live driver names are excluded.
+The overview derives urgency from deadlines, holds and the existing Needs action rules. Check, Off list - check, Arrived - not ready and Not ready yet count as **On hold** (called `blocked` in the code). Driver names come from driverName. The shared login has no individual assignment identity. Saved views retain board, queue filter and sort by role on this device. Search text and live driver names are excluded.
 
 ## Integration points
 

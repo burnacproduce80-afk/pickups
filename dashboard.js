@@ -41,7 +41,7 @@ function mountDashboard(host, config) {
   const boards=Object.keys(projects);
   const tag = b=>`<span class="tile b${boards.indexOf(b)}">${icon(b)}</span>`;
   const freight=boards.includes('air');
-  const metrics={overdue:'Overdue',dueToday:'Due today',blocked:'Blocked',open:'Open work'};
+  const metrics={overdue:'Overdue',dueToday:'Due today',blocked:'On hold',open:'Open work'};
   const names={overview:'Overview',mine:'My work',health:'Workload',agenda:'Coming up',action:'Needs action',closed:'Closed',...projects,...(freight?{air:'Airport'}:{})};
   let picking=0, redraw; // a status menu in use
   const prefKey='nrv.dashboard.v1.'+(demo?freight?'dispatch-demo':'sample':config.role);
@@ -295,9 +295,9 @@ function mountDashboard(host, config) {
         const time=i.day && typeof i.due==='string' ? (today?'Today':shortDay(i.at)) : (today?'':shortDay(i.at)+' ')+localTime(i.at);
         return openBtn(i,`<time>${esc(time)}</time><i></i><span><b>${esc(i.title)}</b><small>${esc(i.project)}${i.day?' · Deadline':''}</small></span>${j===0?'<em>Next</em>':''}`);
       }).join('')}</div>${agenda.length>3 && focused!=='agenda'?`<button id="all-agenda">${more?'Show less':'Show all'}${icon('right')}</button>`:''}`:noData('No upcoming deadlines'))}`;
-    $('blocks').innerHTML=`<div class="heading"><h2>${icon('blocked')}Blocked <em>${fallback?'—':blocked.length}</em></h2>
+    $('blocks').innerHTML=`<div class="heading"><h2>${icon('blocked')}On hold <em>${fallback?'—':blocked.length}</em></h2>
       ${blocked.length?'<button data-filter="blocked">View all '+icon('right')+'</button>':''}</div>
-      ${fallback || blocked.slice(0,focused==='blocks'?blocked.length:3).map(i=>openBtn(i,`<span class="item"><b>${esc(i.title)}</b><small>${esc(i.blocker)} · ${esc(i.owner||'Unassigned')}</small></span>${icon('right')}`)).join('') || noData('No blockers')}`;
+      ${fallback || blocked.slice(0,focused==='blocks'?blocked.length:3).map(i=>openBtn(i,`<span class="item"><b>${esc(i.title)}</b><small>${esc(i.blocker)} · ${esc(i.owner||'Unassigned')}</small></span>${icon('right')}`)).join('') || noData('Nothing on hold')}`;
     const recent=base.filter(i=>i.updated).sort((a,b)=>b.updated-a.updated).slice(0,focused==='activity'?undefined:5);
     $('activity').hidden=!recent.length;
     $('activity').innerHTML=`<div class="heading"><h2>${icon('activity')}Recent activity</h2></div>`+
@@ -329,8 +329,8 @@ function mountDashboard(host, config) {
       used+=length;
       return `<circle class="part b${boards.indexOf(b)}" data-sector="${b}" pathLength="100" cx="60" cy="60" r="49" stroke-dasharray="${length-gap} ${100-length+gap}" stroke-dashoffset="${-start-gap/2}"/>`;
     }).join('');
-    const legend=groups.map(({b,count,blocked})=>`<button data-board="${b}" class="series b${boards.indexOf(b)}" aria-label="${esc(projects[b])}, ${count} open, ${blocked} blocked">
-      <i></i><span>${esc(names[b])}</span>${focused==='health'?`<small>${blocked} blocked</small>`:''}<b>${count}</b></button>`).join('');
+    const legend=groups.map(({b,count,blocked})=>`<button data-board="${b}" class="series b${boards.indexOf(b)}" aria-label="${esc(projects[b])}, ${count} open, ${blocked} on hold">
+      <i></i><span>${esc(names[b])}</span>${focused==='health'?`<small>${blocked} on hold</small>`:''}<b>${count}</b></button>`).join('');
     const signature=JSON.stringify([groups,focused==='health',freight]);
     if(panel.dataset.signature===signature && panel.querySelector('.mix')) return;
     panel.dataset.signature=signature;
@@ -418,7 +418,7 @@ function mountDashboard(host, config) {
     const fields=[[freight?'Type':'Project',esc(i.project)],['Status',statusPick(i)],[freight?'Driver':'Owner',esc(i.owner||'Unassigned')],
       ['Priority',priority(i)],i.sitting?['Sitting for',esc([i.sitting.text||'Days not known',i.sitting.place&&'at '+i.sitting.place,i.sitting.since&&'since '+i.sitting.since,i.sitting.seen&&'last seen '+i.sitting.seen].filter(Boolean).join(', '))]:
       ['Due',i.due instanceof Date?i.due.toLocaleString():i.due||'No date'],
-      ['Blocker',esc(i.blocker||'None')],['Notes',esc(i.notes||'—')],['Last update',i.updated?.toLocaleString()||'Unavailable']];
+      ['Hold reason',esc(i.blocker||'None')],['Notes',esc(i.notes||'—')],['Last update',i.updated?.toLocaleString()||'Unavailable']];
     if (i.reason && i.reason!==i.blocker) {
       if (i.reason===i.notes) fields.find(([name])=>name==='Notes')[0]='Needs action';
       else fields.push(['Needs action',esc(i.reason)]);
@@ -497,9 +497,9 @@ function mountDashboard(host, config) {
     const waiting=open.filter(i=>i.blocked && i.overdue).length;
     const assigned=open.filter(i=>i.dueToday&&i.owner).length;
     const summaries={
-      overdue:data.counts.overdue?(waiting?waiting+' blocked':'Past deadline'):'All caught up',
+      overdue:data.counts.overdue?(waiting?waiting+' on hold':'Past deadline'):'All caught up',
       dueToday:data.counts.dueToday?assigned+' assigned':'None due today',
-      blocked:data.counts.blocked?(waiting?waiting+' overdue':'Needs review'):'No blockers',
+      blocked:data.counts.blocked?(waiting?waiting+' overdue':'Needs review'):'Nothing on hold',
       open:open.length?(unassigned?unassigned+' unassigned':'All assigned'):'Queue clear'
     };
     for (const k in metrics) {
