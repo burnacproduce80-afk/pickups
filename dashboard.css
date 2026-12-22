@@ -108,7 +108,6 @@ th:nth-child(2) {width:15%}
 th:nth-child(3) {width:20%}
 th:nth-child(4) {width:14%}
 tbody tr {cursor:pointer;height:60px}
-.compact tbody tr {height:48px}
 tbody tr[data-row] {border-top:1px solid var(--rule)}
 tbody tr:hover,tbody tr:focus-within,#blocks button[data-key]:hover,#activity>button:hover,.timeline button:hover {background:#553439}
 td button,#blocks button[data-key],#activity>button {width:100%;justify-content:flex-start;gap:11px}
@@ -242,7 +241,7 @@ dd {margin:0;white-space:pre-line}
   .chips button,#sidebar #collapse,#sidebar #logout {min-height:44px;min-width:44px}
   table,tbody {display:block}
   thead {display:none}
-  tbody tr,.compact tbody tr {padding:12px 15px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;height:auto;align-items:center;border-top:1px solid var(--rule)}
+  tbody tr {padding:12px 15px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;height:auto;align-items:center;border-top:1px solid var(--rule)}
   td,td:first-child {width:auto;padding:0}
   td:first-child {grid-column:1/-1}
   td:nth-child(2) {grid-area:3/1;font-size:12px}
@@ -252,7 +251,6 @@ dd {margin:0;white-space:pre-line}
   td .tile,td .avatar:not(.a3) {display:inline-grid}
   td .item b {font-size:14px;white-space:normal}
   td .item small {white-space:normal}
-  .compact tbody tr {gap:4px;padding-block:7px}
   #detail {width:100vw}
   footer {padding-inline:12px;gap:3px}
 }
@@ -375,7 +373,7 @@ button.metric.blocked,button.metric.blocked:hover:not(:disabled) {color:#412006}
 }
 section {background:var(--panel)}
 section .heading {background:linear-gradient(112deg,#543039,#422c34 76%)}
-#panels {grid-template-columns:minmax(0,min(calc(var(--ratio) - 8px),calc(100% - 306px))) minmax(0,1fr);align-items:start}
+#panels {grid-template-columns:minmax(0,min(calc(66% - 8px),calc(100% - 306px))) minmax(0,1fr);align-items:start}
 .lane {display:grid;gap:16px;align-content:start}
 #panels:is(.wide,.maxed) .lane {display:contents}
 section {position:relative}
@@ -396,7 +394,7 @@ section {position:relative}
 .segment button {font-size:12px;min-height:30px;width:65px;color:var(--muted);justify-content:center}
 .segment [aria-pressed=true],#ranges [aria-pressed=true],
 #app :is(#done-layout,#pin-current,#source):hover {color:var(--on-primary);font-weight:600}
-.item-line,.quick-info>div,.trail li,#peek>div,#handle,#compare article>div,#layout-tools,.arranger {display:flex;align-items:center;gap:8px}
+.item-line,.quick-info>div,.trail li,#peek>div,#handle,#compare article>div {display:flex;align-items:center;gap:8px}
 .item-line {gap:3px}
 .item-line [data-more] {min-width:28px;width:28px;color:#e3bfb5;justify-content:center}
 .item-line [data-more] svg {width:16px;transition:transform .18s}
@@ -432,14 +430,7 @@ tr.inline td {padding:0;width:auto}
 #bars {touch-action:pan-y}
 #bars .reading {background:#ffa26421;box-shadow:inset 1px 0 #ffac739c}
 #chart.max-panel #bars {height:52vh}
-#layout-tools {background:var(--raised);margin-bottom:16px;padding:6px 16px;gap:14px;flex-wrap:wrap;scroll-margin-top:120px;border-radius:12px}
-#layout-tools label {display:flex;align-items:center;gap:6px}
-#split {accent-color:var(--accent)}
 #default-layout {margin-left:auto}
-.arranger {cursor:grab;background:#692e37;color:#ffe5bb;padding:2px 10px;font-size:13px}
-.arranger b {margin-right:auto}
-.arranger button {min-width:32px}
-section.drop {outline:2px solid var(--focus)}
 
 
 /* One glass material for overlays, with a solid fallback. */
@@ -502,8 +493,7 @@ section.drop {outline:2px solid var(--focus)}
   .metric {padding-inline:16px}
 }
 @media (min-width:1024px) and (max-width:1199px) {
-  #panels:not(.wide) {grid-template-columns:minmax(0,min(var(--ratio),calc(100% - 306px))) minmax(0,1fr)}
-  #app:not(.rail) #layout-tools label {display:none}
+  #panels:not(.wide) {grid-template-columns:minmax(0,min(66%,calc(100% - 306px))) minmax(0,1fr)}
   #app:not(.rail) #panels {grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:1023px) {
@@ -512,14 +502,13 @@ section.drop {outline:2px solid var(--focus)}
   #alerts {grid-column:4;grid-row:1}
   #refresh {grid-column:5}
   .scope {grid-column:3/6}
-  #layout-tools label {display:none}
   #app .metric {padding:16px 20px;min-height:110px}
   .metric .crystal {width:42%;max-width:132px}
   .metric strong {font-size:32px}
-  #panels:not(.wide,.maxed,.custom) #queue {order:-1}
-  #panels:not(.wide,.maxed,.custom) .lane {display:contents}
-  #panels:not(.wide,.maxed,.custom) :is(#agenda,#blocks) {order:0}
-  #panels:not(.wide,.maxed,.custom) :is(#chart,#health,#activity) {order:1}
+  #panels:not(.wide,.maxed) #queue {order:-1}
+  #panels:not(.wide,.maxed) .lane {display:contents}
+  #panels:not(.wide,.maxed) :is(#agenda,#blocks) {order:0}
+  #panels:not(.wide,.maxed) :is(#chart,#health,#activity) {order:1}
 }
 @container (max-width:685px) {
   .owner .avatar {display:none}
@@ -577,15 +566,12 @@ section.drop {outline:2px solid var(--focus)}
   .item-line [data-more] {width:40px;min-width:40px}
   td button.owner {min-height:36px}
   tbody tr[data-row] {padding:10px;gap:2px 6px}
-  tbody tr.inline,.compact tbody tr.inline {display:block;padding:0}
+  tbody tr.inline {display:block;padding:0}
   tr.inline td {display:block}
   .quick-info {padding:12px 16px}
   #monitor {right:10px;bottom:10px;max-height:62dvh;resize:none}
   #monitor.pair {max-height:50dvh}
   #axis {gap:12px;text-align:center}
-  #layout-tools {gap:8px;padding:6px 10px}
-  #layout-tools b {font-size:13px}
-  .arranger {gap:4px}
   #sample {white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce) {
@@ -713,7 +699,6 @@ h1 {line-height:1.25;font-size:26px;letter-spacing:-.9px;font-weight:700}
 th button {font-weight:600;font-size:13px;white-space:nowrap}
 .day th button:hover,.day th [data-sort]:focus-visible {color:var(--key)}
 #queue tbody tr[data-row] {height:64px}
-.compact #queue tbody tr[data-row] {height:50px}
 td,button.owner {font-size:14px}
 td.late {font-weight:600}
 #queue td .item b,.timeline b,#blocks .item b,#activity .item b {font-size:14px;font-weight:600}
@@ -759,10 +744,6 @@ td.late {font-weight:600}
 .day :is(#detail .dh,#palette .dh,#handle) {background:var(--float-top);border-color:var(--rule)}
 .day #compare article,.day #lookup {border-color:var(--rule)}
 .day #errors>div {background:#fff2d2}
-.day .arranger {background:#f7eadc;color:#4f2c18}
-.day #layout-tools {background:#fff;border:1px solid var(--line)}
-.day #layout-tools button:hover:not(#done-layout) {color:var(--accent)}
-.day #split {accent-color:var(--key)}
 
 
 /* The legend is the keyboard and touch equivalent of the ring. */
@@ -797,7 +778,7 @@ td.late {font-weight:600}
   #health.max-panel .wheel {width:190px;margin:auto}
   #app .heading {min-height:56px}
   #app h2 {font-size:16px}
-  #queue tbody tr[data-row],.compact #queue tbody tr[data-row] {height:auto}
+  #queue tbody tr[data-row] {height:auto}
 }
 @container(max-width:380px) {
   #app #queue h2 {font-size:14px}
@@ -828,8 +809,8 @@ td.late {font-weight:600}
   #date-line {font-size:12px}
   #app #metrics .metric {min-height:124px;padding:14px 18px}
   #app .metric .crystal {max-width:140px}
-  #app #panels:not(.custom,.wide,.maxed) #health {order:0}
-  #app #panels:not(.custom,.wide,.maxed) #agenda {order:1}
+  #app #panels:not(.wide,.maxed) #health {order:0}
+  #app #panels:not(.wide,.maxed) #agenda {order:1}
   #app .heading {scroll-margin-top:125px}
 }
 @media(max-width:719px) {
@@ -849,7 +830,7 @@ td.late {font-weight:600}
   #app .metric .crystal {top:7%;height:77%;width:44%}
   #app .metric strong {font-size:31px}
   #app .metric strong.unavailable {font-size:12px}
-  #queue tbody tr[data-row],.compact #queue tbody tr[data-row] {height:auto}
+  #queue tbody tr[data-row] {height:auto}
   #app .metric span {font-size:14px}
   #app .metric i:not(.ripple) {right:6px;top:6px}
   #bar .search input {font-size:14px}
@@ -1126,9 +1107,8 @@ td.late {font-weight:600}
 #app.day .step.main:hover {background:#a3360b;color:#fff}
 #record>.steps {margin:4px 0 18px}
 td .item .came {font-size:11px;line-height:1.3;color:var(--muted)}
-#queue tbody tr[data-row]:has(.came),.compact #queue tbody tr[data-row]:has(.came) {height:auto}
+#queue tbody tr[data-row]:has(.came) {height:auto}
 #queue tr[data-row] td:has(.came) {padding-block:8px}
-.compact #queue tr[data-row] td:has(.came) {padding-block:3px}
 td .since {display:block;color:var(--muted);font-size:12px;font-weight:400}
 /* The status badge is a menu: the real select lies over it, unseen. */
 .status-pick {position:relative;display:inline-flex;align-items:center;gap:2px;max-width:100%;border-radius:7px}
@@ -1154,3 +1134,72 @@ td .since {display:block;color:var(--muted);font-size:12px;font-weight:400}
   #app #refresh {width:44px}
 }
 #sidebar {scrollbar-width:none}
+
+/* ---------- floating glass cards ----------
+   Shown after a click on a card at the top, and on Needs action. Glass needs colour behind it, so the stage carries a wash of each
+   type's colour. The stage itself has no backdrop-filter: glass inside glass would only see its own parent. */
+.lane-col.g0,.pane.g0 {--series:var(--series0)}
+.lane-col.g1,.pane.g1 {--series:var(--series1)}
+.lane-col.g2,.pane.g2 {--series:var(--series2)}
+.lane-col.g3,.pane.g3 {--series:var(--series3)}
+#app #queue.stage,#app #queue.stage:hover {
+  --wash:46%;
+  backdrop-filter:none;
+  background:
+    radial-gradient(38% 60% at 8% 22%,color-mix(in srgb,var(--series0) var(--wash),transparent),transparent),
+    radial-gradient(36% 58% at 40% 88%,color-mix(in srgb,var(--series1) var(--wash),transparent),transparent),
+    radial-gradient(36% 62% at 66% 16%,color-mix(in srgb,var(--series2) var(--wash),transparent),transparent),
+    radial-gradient(34% 58% at 97% 80%,color-mix(in srgb,var(--series3) var(--wash),transparent),transparent),
+    #2a212b
+}
+#app.day #queue.stage,#app.day #queue.stage:hover {--wash:42%;background-color:#f6f1ec}
+.lanes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px 18px;padding:6px 20px 20px;align-items:start}
+.lane-col h3 {display:flex;align-items:center;gap:10px;font-size:15px;font-weight:650;margin-bottom:12px;color:var(--text)}
+.lane-col h3 b {margin-left:auto;font-size:13px;min-width:28px;text-align:center;padding:2px 8px;border-radius:20px;background:color-mix(in srgb,var(--series) 52%,#1b1017);color:#fff}
+#app .lane-col h3 .tile {background:color-mix(in srgb,var(--series) 52%,#1b1017);color:#fff}
+.panes {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,238px),1fr));gap:14px}
+.pane {
+  --glass-top:#ffffff2e;--glass-low:#ffffff12;--rim:#ffffff4d;
+  position:relative;display:flex;flex-direction:column;gap:9px;padding:14px 15px;border-radius:18px;cursor:pointer;
+  background:linear-gradient(140deg,var(--glass-top),var(--glass-low)),#2b222cb8;border:1px solid var(--rim);
+  box-shadow:inset 0 1px 1px #ffffff52,0 14px 28px -12px color-mix(in srgb,var(--series) 45%,#0009);
+  transition:transform .24s var(--ease),box-shadow .24s
+}
+#app.day .pane {
+  --glass-top:#ffffffc4;--glass-low:#ffffff70;--rim:#ffffffe6;
+  background:linear-gradient(140deg,var(--glass-top),var(--glass-low));
+  box-shadow:inset 0 1px 1px #fff,0 14px 28px -14px color-mix(in srgb,var(--series) 60%,#4a2a1c)
+}
+@supports(backdrop-filter:blur(1px)) {.pane {backdrop-filter:blur(14px) saturate(150%)}}
+.pane-top,.pane-foot {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.type {display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 7px;border-radius:20px;font-size:12px;font-weight:650;color:#fff;background:color-mix(in srgb,var(--series) 52%,#1b1017)}
+.type svg {width:15px;height:15px}
+.pane .due {font-size:13px;font-weight:600}
+.pane .due.late {color:var(--late)}
+#app.day .pane .due.late {color:#a81c33}
+.pane>button {justify-content:flex-start;min-height:0;width:100%}
+.pane .item b {display:block;font-size:15px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.pane small {color:var(--text);opacity:.86;white-space:normal}
+.pane p {font-size:13px;line-height:1.4;color:var(--text)}
+.pane .who {display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.pane .who .avatar {width:24px;height:24px;font-size:10px}
+.pane .status-pick svg {color:var(--text)}
+.pane .steps .step {flex:1 1 auto}
+.lane-more {width:100%;margin-top:10px;border-radius:14px;border:1px solid #ffffff59;background:#ffffff1f;font-size:13px}
+#app.day .lane-more {background:#ffffff80;border-color:#fff}
+.stage .none {padding:0 20px 16px;font-size:13px;color:var(--text)}
+#app .stage footer small {color:var(--text)}
+#app.glass #metrics .metric {min-height:104px;padding-block:12px}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .pane:hover {transform:translateY(-5px);box-shadow:inset 0 1px 1px #ffffff80,0 22px 34px -14px color-mix(in srgb,var(--series) 60%,#0008)}
+}
+@media(max-width:719px) {
+  .lanes {padding:4px 12px 14px;gap:20px}
+  .panes {gap:12px}
+  .pane {backdrop-filter:blur(8px) saturate(140%)}
+  #app.glass #metrics .metric {min-height:92px}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  #app #queue.stage,#app #queue.stage:hover,#app .pane {background:var(--panel);backdrop-filter:none}
+  #app .pane {border-color:var(--line)}
+}

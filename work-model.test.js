@@ -156,3 +156,32 @@ test('Pick ups and samples say when the message first came in', () => {
   assert.equal(+came('smp',{requestedAt:'2026-12-21T14:11:36.9380000'}),+new Date(2026,11,21,14,11,36));
   for(const [board,d] of [['farm',{}],['smp',{requestedAt:''}],['air',{requestedAt:'2026-12-21T14:11:36'}]]) assert.ok(!came(board,d));
 });
+
+test('An airport load is due the day it is ready to pick up', () => {
+  const due=d=>adapt('air',{id:'A',lastEmailAt:'2026-12-22T09:00:00',...d},{project:'Airport',status:'Check',fields:[],time:()=>[9,15]}).due;
+  for(const [tentativeReady,releaseDate,day] of [
+    ['21-Dec @ 22:00','','2026-12-21'], ['22/DEC @ 5:50 AM','','2026-12-22'], ['Dec 23 @ 10:00','','2026-12-23'],
+    ['21-Dec @ 20:00','22-Dec','2026-12-22'], ['READY FOR PICKUP','18-Dec','2026-12-18'], ['DRIVER @ AIRPORT','11-Dec','2026-12-11'],
+    ['02-Jan @ 07:00','','2027-01-02'], ['READY FOR PICKUP','',null], ['','',null], ['31-Feb @ 07:00','',null]
+  ]) assert.equal(due({tentativeReady,releaseDate}),day,tentativeReady+' / '+releaseDate);
+  assert.equal(due({tentativeReady:'30-Dec @ 07:00',lastEmailAt:'2027-01-02T09:00:00'}),'2026-12-30');
+  const now=new Date(2026,11,22,23,30), load=(id,day)=>({board:'air',project:'Airport',id,title:id,due:day,closed:false});
+  const {counts}=select([load('a','2026-12-22'),load('b','2026-12-21')],{},now);
+  assert.equal(counts.dueToday,1);assert.equal(counts.overdue,1);
+});
+
+test('The refresh button follows the office PC', () => {
+  const {mailCheck}=require('./work-model.js');
+  const at=s=>new Date(Date.UTC(2026,11,22,20,0,s)), iso=s=>at(s).toISOString(), asked=iso(0);
+  const say=(status,s,q=asked)=>{const r=mailCheck(q,status,at(s));return [r.busy,r.text,r.warning||'',!!r.finished].join('|');};
+  assert.equal(say(null,5),'true|Asking the office PC…||false');
+  assert.equal(say(null,80),'false||Office PC did not answer|true');
+  assert.equal(say({state:'done',askedAt:iso(-300),at:iso(-200)},5),'true|Asking the office PC…||false');
+  assert.equal(say({state:'running',askedAt:asked,at:iso(50),step:2,of:4},100),'true|Checking emails… 2 of 4||false');
+  assert.equal(say({state:'running',askedAt:asked,at:iso(8),step:1,of:4},200),'false||Office PC did not answer|true');
+  assert.equal(say({state:'done',askedAt:asked,at:iso(90),failed:[]},95),'false|||true');
+  assert.equal(say({state:'done',askedAt:iso(3),at:iso(90),failed:['Samples']},95),'false||Not checked: Samples|true');
+  // Somebody else asked: everyone sees it is being checked, and nothing once it is done or old.
+  assert.equal(say({state:'running',askedAt:asked,at:iso(20),step:1,of:4},30,''),'true|Checking emails… 1 of 4||false');
+  assert.equal(say({state:'done',askedAt:asked,at:iso(20)},30,''),'false|||false');
+});

@@ -5,14 +5,13 @@ function mountDashboard(host, config) {
   const $ = id=>root.getElementById(id);
   const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const paths = {
+    drag:'M9 5h.4m5.6 0h.4M9 12h.4m5.6 0h.4M9 19h.4m5.6 0h.4',
     moon:'M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z',
     ring:'M10 3a9 9 0 1 0 11 11H10z M14 2v8h8a9 9 0 0 0-8-8Z',
     expand:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5',
     shrink:'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6',
     pin:'m14 3 7 7-4 1-4 5-1 4-8-8 4-1 5-4zM8 16l-5 5',
     bell:'M5 16h14l-1.5-3V9a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0M12 2v1',
-    sliders:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6h4V4zM13 14v6h4v-6z',
-    drag:'M9 5h.4m5.6 0h.4M9 12h.4m5.6 0h.4M9 19h.4m5.6 0h.4',
     minus:'M5 12h14',plus:'M5 12h14M12 5v14',
     up:'m6 15 6-6 6 6',
     overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -25,7 +24,7 @@ function mountDashboard(host, config) {
     search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
     close:'M6 6l12 12M6 18 18 6', check:'m5 12 4 4L19 6',right:'m9 6 6 6-6 6',down:'m6 9 6 6 6-6',
     panel:'M3 4h18v16H3zM9 4v16', menu:'M3 6h18M3 12h18M3 18h18',
-    density:'M3 5h18M3 10h18M3 15h18M3 20h18',save:'M6 3h12v18l-6-4-6 4z',
+    save:'M6 3h12v18l-6-4-6 4z',
     exit:'M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5',source:'M14 3h7v7M21 3 10 14M10 5H4v15h15v-6',
     ops:'m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 4.8l9 5',
     launch:'M8 16 4 15l-2-4 5-1q5-8 15-8 0 10-8 15l-1 5-4-2zM7 10l7 7M3 18l-1 4 4-1M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
@@ -56,7 +55,7 @@ function mountDashboard(host, config) {
   const state={board:'',owner:'',query:'',metric:freight?'action':'',sort:'',reverse:false,range:7,page:0};
   const sources=Object.fromEntries(boards.map(b=>[b,{loading:true}]));
   let data, now, current, activeKey, navTarget='', savedScroll=0, trigger;
-  let universe=[], expanded='', focused='', returnY=0, monitorKeys=[], editLayout=false;
+  let universe=[], expanded='', focused='', returnY=0, monitorKeys=[];
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const byKey=(container,key)=>[...container.querySelectorAll('button[data-key]')].find(b=>b.dataset.key===key);
   function restoreFocus() {
@@ -120,8 +119,6 @@ function mountDashboard(host, config) {
         <div class="bottom">
           <small id="mobile-sync"></small>
           ${toggle('theme','Dark mode','moon')}
-          ${toggle('arrange','Edit layout','sliders')}
-          ${toggle('density','Compact rows','density')}
           ${!demo?toggle('boards','Open dispatch','source'):''}
           <div class="profile"><b>${demo?'A':config.role==='admin'?'A':'T'}</b><span>${demo?'Ari':config.role==='admin'?'Admin':'Team'}<small>${demo?'Sample workspace':'NRV Dispatch'}</small></span>
           ${!demo?only('logout','Sign out','exit'):''}</div>
@@ -138,7 +135,7 @@ function mountDashboard(host, config) {
             <button id="quick" title="Command palette (Ctrl K)" aria-label="Open command palette"><kbd>Ctrl K</kbd></button></div>
           <label class="scope">${icon('user')}<select id="scope" aria-label="Filter by ${freight?'driver':'owner'}"></select>${icon('down')}</label>
           <span id="sync"></span><button id="alerts" aria-label="View alerts" title="View alerts">${icon('bell')}<i></i></button>
-          ${only('refresh','Reload the board. This does not check for new emails.','refresh')}
+          ${only('refresh',config.askRefresh?'Check for new emails and update the board':'Reload the board','refresh')}
         </header>
         <div class="content">
           <div id="errors"></div><div role="status" class="sr" id="announce"></div>
@@ -149,11 +146,6 @@ function mountDashboard(host, config) {
               ${Array.from({length:9},(_,j)=>`<path d="M80 ${149+j*3} C170 ${106+j*3} 205 ${140+j*3} 311 ${8+j*6}" fill="none" stroke="#fff" stroke-width=".85" opacity=".43"/>`).join('')}
             </svg>${crystal(k,i)}<span>${name}</span><strong id="n-${k}"></strong><small aria-hidden="true" id="sub-${k}"></small><i>${icon('check')}</i>
           </button>`).join('')}</div>
-          <div id="layout-tools" hidden>
-            <b>Panel layout</b>
-            <label>Main column <input type="range" id="split" min="55" max="72" value="66"></label>
-            <button id="default-layout">Reset</button><button id="done-layout">Done</button>
-          </div>
           <div class="grid" id="panels">
             <div class="lane" id="primary"><section id="queue" aria-label="Priority queue"></section>
               <section id="health" tabindex="-1"></section><section id="chart"></section></div>
@@ -186,8 +178,6 @@ function mountDashboard(host, config) {
     $('find').placeholder=phone.matches?'Search…':freight?'Search dispatch…':'Search work…';
     const collapsed= !phone.matches && (rail.matches ? !prefs.expandRail : !!prefs.collapsed);
     $('app').classList.toggle('rail',collapsed);
-    $('app').classList.toggle('compact',!!prefs.dense);
-    $('density').setAttribute('aria-pressed',!!prefs.dense);
     $('restore').hidden=!prefs.view;
     $('collapse').title=phone.matches?'Close navigation':collapsed?'Expand navigation':'Collapse navigation';
     $('collapse').setAttribute('aria-label',$('collapse').title);
@@ -254,11 +244,41 @@ function mountDashboard(host, config) {
         ${openBtn(i,'Full details '+icon('right'))}</div></div></td></tr>`;
   }
 
+  // Clicking a card at the top (and Needs action) turns the queue into floating glass cards, one labelled column per type.
+  const lanes={air:['Airport pickups','Airport pickup'],farm:['NRV pick ups','NRV pick up'],smp:['Samples / Marketing','Sample'],trl:['Trailers','Trailer']};
+  const laneSize=6, openLanes=new Set();
+  const isGlass=()=>!!state.metric && state.metric!=='closed';
+  function glassCard(i,n) {
+    const key=esc(i.key), po=freight && i.title.match(/^(PO .+?) · (.+)$/);
+    const place=i.sitting?.place?'at '+i.sitting.place:'';
+    const text=i.reason||i.blocker, why=text===dueText(i)?'':text;
+    return `<article class="pane g${boards.indexOf(i.board)}" data-row="${key}">
+      <div class="pane-top"><span class="type">${icon(i.board)}${esc(i.kind||lanes[i.board]?.[1]||i.project)}</span>
+        <span class="due ${i.overdue?'late':''}">${i.overdue?'<span class="sr">Overdue </span>':''}${dueText(i)}</span></div>
+      <button data-key="${key}" aria-label="${esc(i.title+' '+i.project)}"><span class="item"><b>${esc(po?po[2]:i.title)}</b>
+        ${po||place?`<small>${esc(po?po[1]:place)}</small>`:''}${i.came?`<small class="came">Came in ${esc(shortDay(i.came))}, ${esc(localTime(i.came))}</small>`:''}</span></button>
+      ${why?`<p>${esc(why)}</p>`:''}
+      <div class="pane-foot">${statusPick(i)}<span class="who">${avatar(i.owner)}${esc(i.owner||'Unassigned')}</span></div>
+      ${i.steps?.length?`<div class="steps">${steps(i)}</div>`:''}</article>`;
+  }
+  function glassLanes() {
+    const groups=boards.map(b=>[b,data.queue.filter(i=>i.board===b)]);
+    const empty=groups.filter(([b,list])=>!list.length && (!state.board||state.board===b)).map(([b])=>lanes[b]?.[0]||projects[b]);
+    return `<div class="lanes">${groups.filter(([,list])=>list.length).map(([b,list])=>{
+      const all=openLanes.has(b), name=lanes[b]?.[0]||projects[b];
+      return `<div class="lane-col g${boards.indexOf(b)}" role="group" aria-label="${esc(name)}, ${list.length}"><h3>${tag(b)}<span>${esc(name)}</span><b>${list.length}</b></h3>
+        <div class="panes">${list.slice(0,all?list.length:laneSize).map(glassCard).join('')}</div>
+        ${list.length>laneSize?`<button class="lane-more" data-lane="${b}" aria-expanded="${all}">${all?'Show less':'Show all '+list.length}</button>`:''}</div>`;
+    }).join('')}</div>${empty.length?`<p class="none">None here: ${esc(empty.join(', '))}</p>`:''}`;
+  }
+
   const cols={title:freight?'Dispatch item':'Work item',owner:freight?'Driver':'Owner',status:'Status',due:'Due',priority:'Priority'};
   function renderQueue(pending,missing) {
-    const n=data.queue.length, pageSize=prefs.dense?10:7;
+    const n=data.queue.length, pageSize=7;
     state.page=Math.min(state.page,Math.max(0,Math.ceil(n/pageSize)-1));
-    const start=state.page*pageSize;
+    const start=state.page*pageSize, glass=isGlass();
+    $('queue').classList.toggle('stage',glass);
+    $('app').classList.toggle('glass',glass);
     const chips={board:projects[state.board],owner:state.owner,metric:metrics[state.metric]||names[state.metric],query:state.query,sort:cols[state.sort]};
     const filters=Object.entries(chips).filter(([k,v])=>v && !(k==='metric' && ['action','closed'].includes(state.metric)));
     const headings=Object.entries(cols).map(([k,title])=>{
@@ -267,7 +287,7 @@ function mountDashboard(host, config) {
       const selected=k===state.sort;
       return `<th scope="col" aria-sort="${selected?state.reverse?'descending':'ascending':'none'}"><button data-sort="${k}">${title}${selected?(state.reverse?' ↓':' ↑'):k==='title'?icon('sort'):''}</button></th>`;
     }).join('');
-    const queueTitle=state.metric==='closed'?'Closed work':state.metric==='action'?'Needs action':'Priority queue';
+    const queueTitle=state.metric==='closed'?'Closed work':state.metric==='action'?'Needs action':glass?metrics[state.metric]:'Priority queue';
     $('queue').setAttribute('aria-label',queueTitle);
     $('queue').innerHTML=`<div class="heading"><h2>${icon('queue')}${queueTitle} <em>${pending?'…':missing?'—':n}</em></h2>
       <div class="segment" role="group" aria-label="Work status"><i class="lens"></i>
@@ -275,7 +295,7 @@ function mountDashboard(host, config) {
         <button data-status="closed" aria-pressed="${state.metric==='closed'}">Closed</button>
       </div></div>
       ${filters.length?`<div class="chips">${filters.map(([k,v])=>`<button data-remove="${k}" aria-label="Remove ${esc(v)}"><span>${esc(v)}</span>${icon('close')}</button>`).join('')}<button data-clear>Clear all</button></div>`:''}
-      ${pending?'<div class="skeleton"></div>':n?`<table aria-label="Work queue" class="${state.metric==='action'?'act':''}"><thead><tr>${headings}</tr></thead><tbody>${data.queue.slice(start,start+pageSize).map(row).join('')}</tbody></table>
+      ${pending?'<div class="skeleton"></div>':n && glass?`${glassLanes()}<footer><small>${n} ${n===1?'card':'cards'}</small><button id="closed">View closed${icon('right')}</button></footer>`:n?`<table aria-label="Work queue" class="${state.metric==='action'?'act':''}"><thead><tr>${headings}</tr></thead><tbody>${data.queue.slice(start,start+pageSize).map(row).join('')}</tbody></table>
         <footer><small>Showing ${start+1}–${Math.min(n,start+pageSize)} of ${n}</small>
         ${n>pageSize?`<button id="prev" aria-label="Previous page" ${!start?'disabled':''}>←</button><button id="next" aria-label="Next page" ${start+pageSize>=n?'disabled':''}>→</button>`:''}
         <button id="closed">${state.metric==='closed'?'View open work':'View closed'}${icon('right')}</button></footer>`:
@@ -476,13 +496,14 @@ function mountDashboard(host, config) {
     if ($('scope').innerHTML!==options) $('scope').innerHTML=options;
     $('scope').value=state.owner;
     data=select(all,state,now);
-    $('refresh').disabled=loading;
-    $('refresh').classList.toggle('busy',loading);
+    const check=mailState();
+    $('refresh').disabled=loading||check.busy;
+    $('refresh').classList.toggle('busy',loading||check.busy);
     const last=boards.map(b=>sources[b].success).filter(Boolean).sort((a,b)=>a-b)[0];
     const mail=config.emailCheck?.(), mailOld=mail && now-mail>90*60000;
-    $('sync').textContent=loading?'Reloading…':failed.length?last?'Stale data':'Unavailable':mail?'Emails checked '+(isoDay(mail)===isoDay(now)?'':shortDay(mail)+' ')+localTime(mail):last?'Loaded '+localTime(last):'Connecting…';
+    $('sync').textContent=check.text?check.text:loading?'Reloading…':check.warning?check.warning:failed.length?last?'Stale data':'Unavailable':mail?'Emails checked '+(isoDay(mail)===isoDay(now)?'':shortDay(mail)+' ')+localTime(mail):last?'Loaded '+localTime(last):'Connecting…';
     $('sync').title=(mailOld?'The office PC has not checked emails for over 90 minutes.\n':'')+'Board loaded:\n'+boards.map(b=>projects[b]+' · '+(sources[b].success?.toLocaleString()||'Unavailable')).join('\n');
-    $('sync').className=failed.length||mailOld?'warning':'';
+    $('sync').className=failed.length||mailOld||check.warning?'warning':'';
     $('mobile-sync').textContent=$('sync').textContent;
     $('errors').innerHTML=failed.map(b=>`<div>${projects[b]} · ${sources[b].error}${sources[b].items?' · Showing last result':''}<button data-retry="${b}" ${loading?'disabled':''}>Retry</button></div>`).join('')+
       (incomplete && available?'<div>Partial results · Totals unavailable until all selected sources load.</div>':'');
@@ -530,11 +551,31 @@ function mountDashboard(host, config) {
       const same=candidates.find(b=>b.outerHTML===identity && b.closest('[data-row]')?.dataset.row===focus.closest('[data-row]')?.dataset.row) || candidates.find(b=>{
         if (focus.id) return b.id===focus.id;
         if (anchor && !b.closest(anchor.matches('tr.inline')?'tr.inline':'[data-row]')) return false;
-        return ['set','act','key','pin','more','sort','status','enlarge'].some(k=>focus.dataset[k] && b.dataset[k]===focus.dataset[k]);
+        return ['lane','set','act','key','pin','more','sort','status','enlarge'].some(k=>focus.dataset[k] && b.dataset[k]===focus.dataset[k]);
       });
       const fallback=$('detail').open?$('dismiss'):$('palette').open?$('cancel'):$('find');
       (same?.getClientRects().length?same:fallback).focus({preventScroll:true});
     }
+  }
+  // The refresh button also asks the office PC to run the email checks. New rows arrive by themselves; this only follows its progress.
+  let asked='', askTimer=0, askWarning='';
+  function mailState() {
+    const s=WorkModel.mailCheck(asked, config.refreshStatus?.());
+    if (s.finished) {
+      asked='';clearInterval(askTimer);askWarning=s.warning;
+      $('announce').textContent=s.warning||'Emails checked';
+      if (s.warning) setTimeout(()=>{askWarning='';render();},60000);
+    }
+    return {...s,warning:askWarning};
+  }
+  async function refresh() {
+    reload(boards);
+    if (!config.askRefresh || asked) return;
+    askWarning='';asked=new Date().toISOString();
+    clearInterval(askTimer);askTimer=setInterval(render,5000);
+    render();
+    try { await config.askRefresh(asked); }
+    catch { asked='';clearInterval(askTimer);askWarning='Could not ask for new emails';render(); }
   }
   const reload=WorkModel.connect(sources, subscribe, announce=>{
     render();
@@ -549,9 +590,9 @@ function mountDashboard(host, config) {
     $('find').value=state.query;
     render();
     if (!('query' in patch && Object.keys(patch).length===1) && !reduced.matches) {
-      const rows=$('queue').querySelectorAll('tr[data-row]');
-      rows.forEach((row,n)=>row.animate?.([{opacity:.38,transform:'translateY(5px)'},{opacity:1,transform:'none'}],
-        {delay:n*22,duration:200,fill:'backwards',easing:'ease-out'}));
+      const rows=$('queue').querySelectorAll('[data-row]');
+      rows.forEach((row,n)=>row.animate?.(isGlass()?[{opacity:0,transform:'translateY(22px) scale(.96)'},{opacity:1,transform:'none'}]:[{opacity:.38,transform:'translateY(5px)'},{opacity:1,transform:'none'}],
+        {delay:n*22,duration:isGlass()?380:200,fill:'backwards',easing:'ease-out'}));
     }
   }
   const reset={board:'',owner:'',query:'',metric:'',sort:'',reverse:false};
@@ -618,10 +659,11 @@ function mountDashboard(host, config) {
       $('queue').querySelector('[data-status]')?.focus({preventScroll:true});
       return;
     }
+    if (b.dataset.lane) { const l=b.dataset.lane;openLanes[openLanes.has(l)?'delete':'add'](l);render();return; }
     if (days) { state.range=+days;renderChart();return; }
     if (retry) return reload([retry]);
     switch(b.id) {
-      case 'refresh': reload(boards);break;
+      case 'refresh': refresh();break;
       case 'dismiss': $('detail').close();break;
       case 'source': leave(current);break;
       case 'boards': leave();break;
@@ -635,7 +677,6 @@ function mountDashboard(host, config) {
         prefs.dark=!prefs.dark;persist();layout();config.onTheme?.(prefs.dark);
         animate($('app'),[{opacity:.75},{opacity:1}],190);
         break;
-      case 'density': prefs.dense=!prefs.dense;persist();layout();render();break;
       case 'menu': $('sheet').append($('sidebar'));$('sheet').showModal();break;
       case 'collapse':
         if (phone.matches) { $('sheet').close();break; }
@@ -680,7 +721,7 @@ function mountDashboard(host, config) {
     }
     if (e.key==='Escape' && previewTarget) {hidePreview();return;}
     if (e.key==='Escape' && focused) {focusPanel(focused);return;}
-    const results=[...root.querySelectorAll('tbody tr[data-row] button[data-key]')].filter(b=>b.getClientRects().length);
+    const results=[...root.querySelectorAll('#queue [data-row] button[data-key]')].filter(b=>b.getClientRects().length);
     const idx=results.indexOf(root.activeElement);
     if (root.activeElement!==$('find') && idx===-1) return;
     if (e.key==='Escape') { change({query:''});$('find').focus(); }
@@ -698,7 +739,7 @@ function mountDashboard(host, config) {
   // Keep the row still while inspecting it. Never make hover a required step.
   let previewTarget, previewTimer, hideTimer, frame;
   const peek=$('peek');
-  const triggers='.metric,[data-peek-board]:not([data-peek-board=""]),[data-row] [data-key],[data-row] .owner,[data-row] .badge,[data-board]';
+  const triggers='.metric,[data-peek-board]:not([data-peek-board=""]),tr[data-row] [data-key],tr[data-row] .owner,tr[data-row] .badge,[data-board]';
   function hidePreview() {
     clearTimeout(previewTimer); clearTimeout(hideTimer);
     if (previewTarget) {
@@ -710,7 +751,7 @@ function mountDashboard(host, config) {
     peek.hidden=true;peek.replaceChildren();
   }
   function showPreview(el) {
-    if (!el.isConnected || root.querySelector('dialog[open]') || editLayout || host.hidden) return hidePreview();
+    if (!el.isConnected || root.querySelector('dialog[open]') || host.hidden) return hidePreview();
     const key=el.closest('[data-row]')?.dataset.row;
     const item=universe.find(i=>i.key===key);
     const {metric,owner,peekBoard,board}=el.dataset, b=board||peekBoard;
@@ -863,72 +904,8 @@ function mountDashboard(host, config) {
     }
   };
 
-  // Layout preferences contain only known widget names and a column width.
-  const initial=[['queue','chart'],['health','blocks','agenda','activity']];
-  const containers=[$('primary'),$('secondary')];
-  function setupLayout() {
-    const order=prefs.order;
-    const valid=Array.isArray(order) && order.length===2 && order.every(a=>Array.isArray(a)&&a.length)
-      && order.flat().sort().join(',')===initial.flat().sort().join(',');
-    (valid?order:initial).forEach((ids,n)=>ids.forEach(id=>containers[n].append($(id))));
-    $('split').value=prefs.split||66;
-    $('panels').style.setProperty('--ratio',$('split').value+'%');
-  }
-  function saveOrder() {
-    prefs.order=containers.map(c=>[...c.children].map(s=>s.id));
-    persist();
-  }
-  $('split').oninput=()=>{
-    prefs.split=+$('split').value;
-    $('panels').style.setProperty('--ratio',prefs.split+'%');persist();
-  };
-  function edit(on) {
-    $('sheet').close();editLayout=on;focused='';
-    $('layout-tools').hidden=!on;
-    $('arrange').setAttribute('aria-pressed',on);
-    $('app').classList.toggle('editing',on);
-    render();
-    if(on) {
-      $('layout-tools').scrollIntoView({block:'start'});
-      $('default-layout').focus({preventScroll:true});
-    } else $('arrange').focus({preventScroll:true});
-  }
-  function movePanel(section,direction) {
-    const lane=section.parentElement;
-    if (direction==='across') {
-      if(lane.children.length>1) containers.find(c=>c!==lane).prepend(section);
-    } else {
-      const list=[...lane.children].filter(s=>!s.hidden);
-      const target=list[list.indexOf(section)+(direction==='up'?-1:1)];
-      if(target) target[direction==='up'?'before':'after'](section);
-    }
-    saveOrder();updatePanels();section.querySelector('.arranger button:not(:disabled)')?.focus();
-  }
-  let moving;
-  $('panels').ondragstart=e=>{
-    if(!editLayout||!e.target.closest('.arranger')) return;
-    moving=e.target.closest('section');e.dataTransfer.setData('text/plain',moving.id);
-  };
-  $('panels').ondragover=e=>{
-    if (!moving) return;
-    e.preventDefault();
-    const target=e.target.closest('section');
-    for(const s of root.querySelectorAll('section')) s.classList.toggle('drop',s===target && s!==moving);
-  };
-  $('panels').ondrop=e=>{
-    e.preventDefault();
-    const target=e.target.closest('section');
-    if(!moving||!target||target===moving) return;
-    const same=moving.parentNode===target.parentNode;
-    if (!same && moving.parentNode.children.length===1) return;
-    if(same && moving.compareDocumentPosition(target)&Node.DOCUMENT_POSITION_FOLLOWING) target.after(moving);
-    else target.before(moving);
-    saveOrder();updatePanels();
-  };
-  $('panels').ondragend=()=>{
-    moving=null;
-    for(const s of root.querySelectorAll('.drop')) s.classList.remove('drop');
-  };
+  // Which panel sits in which column.
+  [['queue','chart'],['health','blocks','agenda','activity']].forEach((ids,n)=>ids.forEach(id=>$(n?'secondary':'primary').append($(id))));
   function focusPanel(id) {
     const close=focused===id;
     if(!close) returnY=scrollY;
@@ -941,12 +918,11 @@ function mountDashboard(host, config) {
   let wide=false, lastFocus='';
   function updatePanels() {
     if(focused && $(focused).hidden) focused='';
-    const grow=!editLayout && !focused && !!(state.board||metrics[state.metric]||state.metric==='action');
+    const grow=!focused && !!(state.board||metrics[state.metric]||state.metric==='action');
     const panels=$('panels');
     const changing=wide!==grow || lastFocus!==focused;
     const movingPanel=$(focused||lastFocus||'queue');
     const before=changing && !reduced.matches && movingPanel.getBoundingClientRect();
-    panels.classList.toggle('custom',editLayout||!!prefs.order);
     panels.classList.toggle('wide',grow);
     panels.classList.toggle('maxed',!!focused);
     wide=grow;lastFocus=focused;
@@ -954,20 +930,11 @@ function mountDashboard(host, config) {
     $('alerts').setAttribute('aria-label',`View alerts (${alerts().length})`);
     for(const s of panels.querySelectorAll('section')) {
       s.classList.toggle('max-panel',s.id===focused);
-      s.querySelector('.arranger')?.remove();
       const head=s.querySelector('.heading');
       if(!head) continue;
       head.querySelector('[data-enlarge]')?.remove();
-      if(editLayout) {
-        const list=[...s.parentNode.children].filter(c=>!c.hidden);
-        s.insertAdjacentHTML('afterbegin',`<div class="arranger" draggable="true">${icon('drag')}<b>${esc(head.querySelector('h2').firstChild?.textContent||'Move panel')}</b>
-          <button data-move="up" aria-label="Move up" ${list[0]===s?'disabled':''}>${icon('up')}</button>
-          <button data-move="down" aria-label="Move down" ${list.at(-1)===s?'disabled':''}>${icon('down')}</button>
-          <button data-move="across" ${s.parentNode.children.length===1?'disabled':''}>Switch column</button></div>`);
-      } else {
-        const title=focused===s.id?'Restore layout':'Expand '+s.querySelector('h2').textContent;
-        head.insertAdjacentHTML('beforeend',`<button data-enlarge="${s.id}" aria-label="${esc(title)}" title="${esc(title)}">${icon(focused===s.id?'shrink':'expand')}</button>`);
-      }
+      const title=focused===s.id?'Restore layout':'Expand '+s.querySelector('h2').textContent;
+      head.insertAdjacentHTML('beforeend',`<button data-enlarge="${s.id}" aria-label="${esc(title)}" title="${esc(title)}">${icon(focused===s.id?'shrink':'expand')}</button>`);
     }
     if (before) {
       const after=movingPanel.getBoundingClientRect();
@@ -1024,16 +991,12 @@ function mountDashboard(host, config) {
       next.querySelector('[aria-pressed=true]').focus({preventScroll:true});return true;
     }
     if(d.enlarge) {focusPanel(d.enlarge);return true;}
-    if(d.move) {movePanel(b.closest('section'),d.move);return true;}
     switch(b.id) {
       case 'clear-search': change({query:''});$('find').focus({preventScroll:true});break;
       case 'quick':palette('command');break;
       case 'alerts':palette('alerts');break;
       case 'sample':palette('sample');break;
       case 'cancel':$('palette').close();break;
-      case 'arrange':edit(!editLayout);break;
-      case 'default-layout':delete prefs.order;delete prefs.split;persist();setupLayout();updatePanels();break;
-      case 'done-layout':edit(false);break;
       case 'pin-current':if(current) pin(current.key);break;
       case 'unpin':monitorKeys=[];render();break;
       case 'minimize':minimize(!monitor.classList.contains('mini'));break;
@@ -1053,11 +1016,10 @@ function mountDashboard(host, config) {
     b.append(ink);
     setTimeout(()=>ink.remove(),480);
   });
-  const resume=()=>{if(!document.hidden && !host.hidden && !editLayout) render();};
+  const resume=()=>{if(!document.hidden && !host.hidden) render();};
   document.addEventListener('visibilitychange',resume);
   window.addEventListener('pageshow',resume);
   setInterval(resume,30000);
-  setupLayout();
   reload(boards);
   return {update() {if (!host.hidden) render();},
     setDark(dark) {if (!!prefs.dark===dark) return;prefs.dark=dark;persist();layout();},

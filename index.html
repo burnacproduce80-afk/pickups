@@ -1159,6 +1159,9 @@ themeLabel();
     dark: isDark(), onTheme: setTheme,
     act: (item, q) => quick(q, item.board, item.id),
     setStatus: (item, st) => setStatus(item.board, item.id, st),
+    // The office PC sees this within 10 seconds and runs the email checks (BoardRefresh.ps1).
+    askRefresh: at => db.doc('meta/refresh').set({askedAt: at}),
+    refreshStatus: () => metas.refresh,
     // Oldest of the four email checks, so the time shown is true for every board.
     emailCheck: () => { const t = boards.map(m => metas[m]?.syncedAt).filter(Boolean).sort((a, b) => new Date(a) - new Date(b))[0]; return t ? new Date(t) : null; },
     projects: Object.fromEntries(boards.map(m => [m, COPY[m].title])),
@@ -1210,6 +1213,7 @@ themeLabel();
   for (const m of boards) {
     db.doc(COPY[m].meta).onSnapshot(s => { metas[m] = s.exists ? s.data() : null; if (mode === m) meta = metas[m]; overviewApp.update(); if (!dispatch.hidden) { if (screen === 'act' || screen === m) syncLine(); if (m === 'trl' && screen === m) render(); } }, () => {});
   }
+  db.doc('meta/refreshStatus').onSnapshot(s => { metas.refresh = s.exists ? s.data() : null; overviewApp.update(); }, () => {});
   db.doc('meta/roster').onSnapshot(s => setRoster(s.exists ? s.data() : null), () => {});
 })();
 // keep "released … ago" and closing times current

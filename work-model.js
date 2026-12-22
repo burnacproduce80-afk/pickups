@@ -15,6 +15,20 @@ const WorkModel = (() => {
     date.setHours(...time,0,0);
     return date;
   }
+  // Airport: "21-Dec @ 22:00", "22/DEC @ 5:50 AM", "Dec 22". There is no year, so take the one nearest to the load's last email.
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  function airDay(text, near) {
+    const t = String(text||''), m = /\b(\d{1,2})[-\s\/]*([a-z]{3})/i.exec(t), n = /\b([a-z]{3})[a-z]*\.?[-\s\/]*(\d{1,2})\b/i.exec(t);
+    const hit = [m && [m[2],m[1]], n && [n[1],n[2]]].filter(Boolean).map(([mo,d])=>[months.indexOf(mo.toLowerCase()),+d]).find(([mo])=>mo>=0);
+    if (!hit) return null;
+    const days = [-1,0,1].map(y=>new Date(near.getFullYear()+y,hit[0],hit[1],12)).filter(d=>d.getDate()===hit[1]);
+    return days.length ? isoDay(days.sort((a,b)=>Math.abs(a-near)-Math.abs(b-near))[0]) : null;
+  }
+  // An airport load is due the day it is ready: the day it was released, or until then the day the AIR FREIGHT list expects it.
+  function readyDay(d) {
+    const near = new Date(d.lastEmailAt||NaN), at = isFinite(near) ? near : new Date();
+    return airDay(d.releaseDate,at) || airDay(d.tentativeReady,at);
+  }
   const alerts = ['late','need','trl','check','old'];
   const levels = ['Urgent','High','Normal','Low'];
   function classify(item, now) {
@@ -51,8 +65,8 @@ const WorkModel = (() => {
   function adapt(board, d, {project, status, action, time, fields}) {
     const title = board==='trl' ? 'Trailer '+(d.trailer||d.unit||d.id) : board==='smp' ? d.deliverTo||d.title||d.so||d.id :
       [d.po && 'PO '+d.po, board==='air' ? d.vendor||d.pickupLocation : d.place].filter(Boolean).join(' · ') || d.awb || d.pl || d.id;
-    // Ready times are not deadlines. Only explicit appointments and delivery dates qualify.
-    const due = board==='farm' ? deadline(d.pickupDate, /appoint|appt/i.test(d.readyNote) && time(d.readyNote))
+    // Pick ups and samples: only explicit appointments and delivery dates count, not ready times.
+    const due = board==='air' ? readyDay(d) : board==='farm' ? deadline(d.pickupDate, /appoint|appt/i.test(d.readyNote) && time(d.readyNote))
       : board==='smp' ? deadline(d.dueDate,time(d.dueNote)) : null;
     const closed = ['Back','Picked up','At warehouse','Delivered','Cancelled','Past - no update'].includes(status);
     const blocker = ['Check','Off list - check','Arrived - not ready','Not ready yet'].includes(status) ?
@@ -73,9 +87,20 @@ const WorkModel = (() => {
     // Trailers have no deadline. What counts is how long they have been at one place.
     const n = +d.days || 0, over = /^before/i.test(d.sinceText||'');
     const sitting = board==='trl' ? {days:n, text:n ? n+(over?'+':'')+(n===1 && !over?' day':' days') : '', since:d.sinceText||'', seen:/^[A-Z][a-z]{2} \d/.test(d.sheetAt||'')?d.sheetAt:'', place:d.location||''} : null;
-    return {board,id:d.id,project,sitting,title:String(title),status,owner:d.driverName?.trim()||null,
+    return {board,id:d.id,project,sitting,kind:board==='smp'?d.kind||'':'',title:String(title),status,owner:d.driverName?.trim()||null,
       closed,blocker,due,came,updated,history,completedAt,notes:d.notes,
       alert:action?.k,reason:action?.t,details:details.filter(([,v])=>v),extra:[d.awb,d.pl,d.so,d.location,d.product,d.items,d.pickupLocation].join(' ')};
+  }
+  // What the refresh button shows while the office PC checks the emails. asked = when it was clicked, status = what the PC last said.
+  function mailCheck(asked, status, now=new Date()) {
+    const at = instant(status?.at), fresh = at && Math.abs(now-at) < 150000;
+    const running = status?.state==='running' && fresh, text = running ? 'Checking emails… '+status.step+' of '+status.of : '';
+    if (!asked) return {busy:running, text};
+    if (status?.askedAt>=asked && status.state==='done') return {finished:true, busy:false, text:'', warning:status.failed?.length ? 'Not checked: '+status.failed.join(', ') : ''};
+    if (running) return {busy:true, text};
+    // The PC looks every 10 seconds. After that the time without any sign of it counts.
+    if (now-Math.max(new Date(asked),at||0) > 75000) return {finished:true, busy:false, text:'', warning:'Office PC did not answer'};
+    return {busy:true, text:'Asking the office PC…'};
   }
   // A refresh replaces only the selected subscriptions, retaining their last successful reads.
   function connect(sources, subscribe, notify, timeout=15000) {
@@ -105,6 +130,6 @@ const WorkModel = (() => {
       notify(false);
     };
   }
-  return {isoDay,shift,instant,deadline,classify,select,adapt,levels,connect};
+  return {isoDay,shift,instant,deadline,classify,select,adapt,levels,connect, mailCheck};
 })();
 if (typeof module !== 'undefined') module.exports = WorkModel;
