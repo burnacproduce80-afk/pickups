@@ -84,31 +84,34 @@ function SideList({
   empty: string
 }) {
   return (
-    <section>
+    <section className="min-w-0">
       <h2 className="text-lg font-semibold tracking-[-0.01em]">{title}</h2>
       {!loads.length && (
         <p className="mt-4 text-sm text-muted-foreground">{empty}</p>
       )}
-      <ul className="mt-3 grid">
+      <ul className="mt-3">
         {loads.map((l) => (
           <li key={l.key}>
             <button
               onClick={() => onOpen(l)}
               className="group flex w-full items-center gap-4 py-2.5 text-left"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-card shadow-tile transition-colors group-hover:bg-ink group-hover:text-on-ink">
+              <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-card shadow-tile transition-shadow group-hover:shadow-row">
                 <BoardIcon board={l.board} className="size-[18px]" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-sm font-semibold">
+                  <span className="line-clamp-2 min-w-0 text-sm font-semibold wrap-anywhere">
                     {names(l).name}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                     {end(l)}
                   </span>
                 </span>
-                <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+                <span
+                  title={sub(l)}
+                  className="mt-0.5 block truncate text-[13px] text-muted-foreground"
+                >
                   {sub(l)}
                 </span>
               </span>
@@ -212,7 +215,7 @@ export function SidePanel({
         {buttons}
       </div>
       <Today loads={loads} now={now} ready={ready} />
-      <div className="mt-11 grid gap-9 md:max-xl:grid-cols-2">
+      <div className="mt-11 grid grid-cols-1 gap-9 md:max-xl:grid-cols-2">
         <SideList
           title="Trailers sitting longest"
           loads={trailers.slice(0, 4)}

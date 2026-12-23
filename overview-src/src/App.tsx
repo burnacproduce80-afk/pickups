@@ -1,5 +1,7 @@
 import {
+  useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -44,6 +46,13 @@ import {
 } from "@/lib/work"
 
 const isBoard = (v: View): v is Board => v in BOARDS
+/** The section is kept in the address, so Back, Forward and reload stay in place. */
+const viewInAddress = (): View => {
+  const v = location.hash.slice(1)
+  return v === "action" || v === "closed" || Object.hasOwn(BOARDS, v)
+    ? (v as View)
+    : "overview"
+}
 
 const SORTS = {
   urgent: "Most urgent",
@@ -71,7 +80,7 @@ export default function App({
 }) {
   const version = useSyncExternalStore(store.subscribe, store.version)
   const [tick, setTick] = useState(0)
-  const [view, setView] = useState<View>("overview")
+  const [view, setView] = useState<View>(viewInAddress)
   const [metric, setMetric] = useState<Metric | null>(null)
   const [tab, setTab] = useState("open")
   const [query, setQuery] = useState("")
@@ -80,6 +89,11 @@ export default function App({
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [menu, setMenu] = useState(false)
   const search = useRef<HTMLInputElement>(null)
+  const main = useRef<HTMLElement>(null)
+  // How far down each section was left, and where the next one should start.
+  const places = useRef<Partial<Record<View, number>>>({})
+  const startAt = useRef<number | null>(null)
+  const looked = useDeferredValue(query)
   const { boards, sources } = store
 
   // Lateness and "ago" texts depend on the clock, so look again every 30 seconds and on coming back.
@@ -94,6 +108,27 @@ export default function App({
       window.removeEventListener("pageshow", again)
     }
   }, [])
+
+  useEffect(() => {
+    const back = () => {
+      const v = viewInAddress()
+      setOpenKey(null)
+      setMenu(false)
+      if (v === view) return
+      places.current[view] = scrollY
+      startAt.current = places.current[v] ?? 0
+      setView(v)
+      setTab("open")
+      setMetric(null)
+    }
+    window.addEventListener("popstate", back)
+    return () => window.removeEventListener("popstate", back)
+  }, [view])
+
+  useLayoutEffect(() => {
+    if (startAt.current !== null) window.scrollTo(0, startAt.current)
+    startAt.current = null
+  }, [view])
 
   useEffect(() => {
     const find = (e: KeyboardEvent) => {
@@ -124,14 +159,14 @@ export default function App({
     const now = new Date()
     const raw = boards.flatMap((b) => sources[b].items?.() ?? [])
     const { select } = model()
-    const by = { query, owner: driver }
+    const by = { query: looked, owner: driver }
     return {
       now,
       all: select(raw, {}, now).base,
       found: select(raw, by, now).base,
       action: select(raw, { ...by, metric: "action" }, now).queue,
     }
-  }, [version, tick, query, driver, boards, sources])
+  }, [version, tick, looked, driver, boards, sources])
   const { now, all, found, action } = data
 
   const ready = boards.every((b) => sources[b].items)
@@ -145,16 +180,34 @@ export default function App({
   const closed = found.filter((l) => l.closed).sort((a, b) => at(b) - at(a))
 
   const go = (v: View) => {
-    setView(v)
     setTab("open")
     setMetric(null)
     setMenu(false)
-    window.scrollTo(0, 0)
+    // No further up than the top of the list, so the menu stays under the pointer.
+    const box = main.current!.getBoundingClientRect()
+    const top = Math.min(scrollY, Math.max(0, box.top + scrollY))
+    if (v === view) return window.scrollTo({ top, behavior: "smooth" })
+    places.current[view] = scrollY
+    startAt.current = top
+    setView(v)
+    history.pushState(
+      {},
+      "",
+      v === "overview" ? location.pathname + location.search : "#" + v
+    )
   }
-  const openLoad = (l: Load) => setOpenKey(l.key)
+  // Back closes the panel, which matters most on a phone.
+  const openLoad = (l: Load) => {
+    if (!history.state?.panel) history.pushState({ panel: true }, "")
+    setOpenKey(l.key)
+  }
+  const closeLoad = () => {
+    setOpenKey(null)
+    if (history.state?.panel) history.back()
+  }
   // These open the boards' own windows, so the panel goes first.
   const act = (l: Load, step: string) => {
-    setOpenKey(null)
+    closeLoad()
     config.act(l, step)
   }
   const edit =
@@ -165,7 +218,7 @@ export default function App({
       config.openSource!(l)
     })
 
-  const searching = view === "overview" && !metric && !!query.trim()
+  const searching = view === "overview" && !metric && !!looked.trim()
   const showClosed = view === "closed" || (isBoard(view) && tab === "closed")
   const base = isBoard(view)
     ? (showClosed ? closed : open).filter((l) => l.board === view)
@@ -209,7 +262,7 @@ export default function App({
           })
   const empty = !loaded
     ? "These loads could not be shown yet."
-    : query || driver
+    : looked || driver
       ? "Nothing matches the search or driver."
       : showClosed
         ? "Nothing is closed yet."
@@ -266,8 +319,11 @@ export default function App({
             </div>
           </div>
 
-          <main className="min-w-0 bg-background px-5 pt-5 pb-12 md:px-9 lg:pt-9">
-            <div className="mb-6 flex items-center gap-3 lg:hidden">
+          <main
+            ref={main}
+            className="min-w-0 bg-background px-5 pt-5 pb-12 md:px-9 lg:pt-9"
+          >
+            <div className="sticky top-0 z-20 -mx-5 -mt-5 mb-3 flex items-center gap-3 bg-background px-5 py-3 md:-mx-9 md:px-9 lg:hidden">
               <button
                 aria-label="Open menu"
                 onClick={() => setMenu(true)}
@@ -367,9 +423,9 @@ export default function App({
 
             <motion.div
               key={view}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+              initial={{ opacity: 0.4 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.16 }}
             >
               {view === "overview" && (
                 <div className="mb-10">
@@ -524,7 +580,7 @@ export default function App({
       <LoadSheet
         load={all.find((l) => l.key === openKey)}
         now={now}
-        onClose={() => setOpenKey(null)}
+        onClose={closeLoad}
         onStatus={config.setStatus}
         onAct={act}
         onEdit={edit}

@@ -14,6 +14,10 @@ function mountDashboard(host: HTMLElement, config: Config) {
   host.append(place)
   document.body.append(layer)
 
+  // The page puts the scroll position back itself, and starts clean after a reload.
+  history.scrollRestoration = "manual"
+  history.replaceState({}, "")
+
   const store = createStore(config, () => !host.hidden)
   let scrolled = 0
   const app = {
@@ -22,6 +26,8 @@ function mountDashboard(host: HTMLElement, config: Config) {
       config.openSource &&
       ((l) => {
         scrolled = scrollY
+        const step = history.state?.panel ? "replaceState" : "pushState"
+        history[step]({ edit: true }, "", "#edit")
         config.openSource!(l)
       }),
   } satisfies Config

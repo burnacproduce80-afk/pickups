@@ -29,7 +29,6 @@ export function WorkList({
   onAct: (l: Load, step: string) => void
 }) {
   const [shown, setShown] = useState(PAGE)
-  const [pointed, setPointed] = useState<string | null>(null)
   const rows = loads.slice(0, shown)
 
   if (!loads.length)
@@ -40,14 +39,11 @@ export function WorkList({
       </div>
     )
 
-  // The white card rests on the first load, the most urgent one, and follows the pointer.
-  const raised = rows.some((l) => l.key === pointed) ? pointed : rows[0].key
-
   return (
     <>
-      <ul className="-mx-3 md:-mx-4" onPointerLeave={() => setPointed(null)}>
+      <ul className="-mx-3 md:-mx-4">
         <AnimatePresence initial={false}>
-          {rows.map((l) => {
+          {rows.map((l, i) => {
             const { name, type, more } = names(l)
             const why = l.reason || l.blocker
             const said = `Sitting ${dueText(l, now).text}`
@@ -62,11 +58,13 @@ export function WorkList({
                   layout: { type: "spring", stiffness: 420, damping: 38 },
                   opacity: { duration: 0.18 },
                 }}
-                className="relative isolate grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 px-3 py-3.5 md:px-4 lg:grid-cols-[auto_minmax(0,1fr)_4.5rem_6.75rem_13.75rem]"
-                onPointerEnter={(e) =>
-                  e.pointerType === "mouse" && setPointed(l.key)
-                }
-                onFocus={() => setPointed(l.key)}
+                className={cn(
+                  "grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 rounded-xl px-3 py-3.5 transition-colors md:px-4 lg:grid-cols-[auto_minmax(0,1fr)_4.5rem_6.75rem_13.75rem]",
+                  // The first load is the most urgent one, so it keeps a white card.
+                  i === 0
+                    ? "bg-card shadow-tile"
+                    : "hover:bg-card dark:hover:bg-card/50"
+                )}
                 onClick={(e) => {
                   // Menus are drawn elsewhere on the page but still report their clicks here.
                   const t = e.target as HTMLElement
@@ -74,14 +72,6 @@ export function WorkList({
                     onOpen(l)
                 }}
               >
-                {raised === l.key && (
-                  <motion.span
-                    aria-hidden
-                    layoutId="raised-row"
-                    className="absolute inset-0 -z-10 rounded-xl bg-card shadow-row"
-                    transition={{ type: "spring", stiffness: 480, damping: 40 }}
-                  />
-                )}
                 <span className="grid size-11 place-items-center self-start rounded-lg bg-ink text-on-ink">
                   <BoardIcon board={l.board} className="size-[18px]" />
                 </span>

@@ -12,13 +12,13 @@ try { if (localStorage.getItem('ap-theme') === 'dark') document.documentElement.
 </script>
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="dispatch.css?v=20261223">
-<link rel="stylesheet" href="overview.css?v=20261223">
+<link rel="stylesheet" href="overview.css?v=20261223b">
 <style>
   #overview[hidden]{display:none!important}
   html:has(#overview:not([hidden])){scrollbar-gutter:auto}
 </style>
 <script src="work-model.js"></script>
-<script defer src="overview.js?v=20261223"></script>
+<script defer src="overview.js?v=20261223b"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -42,7 +42,7 @@ try { if (localStorage.getItem('ap-theme') === 'dark') document.documentElement.
 </svg>
 
 <div id="overview" hidden></div>
-<div class="app" id="dispatch" hidden>
+<div class="app fade" id="dispatch" hidden>
 <aside class="side">
     <div class="brand"><svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ff9d4f" d="M2 30 9 6h7L9 30z"/><path fill="#ff5d4c" d="M9 6h8l10 24h-8z"/><path fill="#ffe38d" d="M20 30 27 6h7l-7 24z"/></svg><b>NRV Dash</b></div>
     <button type="button" id="overview-back"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>Overview</button>
@@ -1306,11 +1306,18 @@ themeLabel();
   });
   overview.hidden = false;
   document.title = 'NRV Dash – Overview';
-  $('overview-back').onclick = () => {
+  const leaveBoards = () => {
     dispatch.hidden = true;
     document.title = 'NRV Dash – Overview';
     overviewApp.show();
   };
+  $('overview-back').onclick = () => history.state?.edit ? history.back() : leaveBoards();
+  // The browser's Back button closes an open load first, then returns to the overview.
+  addEventListener('popstate', () => {
+    if (dispatch.hidden || history.state?.edit) return;
+    if ($('dw').open) { closeDrawer(); history.pushState({edit:true}, '', '#edit'); return; }
+    leaveBoards();
+  });
   for (const m of boards) {
     db.doc(COPY[m].meta).onSnapshot(s => { metas[m] = s.exists ? s.data() : null; if (mode === m) meta = metas[m]; overviewApp.update(); if (!dispatch.hidden) { if (screen === 'act' || screen === m) syncLine(); if (m === 'trl' && screen === m) render(); } }, () => {});
   }

@@ -21,8 +21,8 @@ export function Tilt({ children, ...props }: HTMLMotionProps<"section">) {
       onPointerMove={(e) => {
         if (still || e.pointerType !== "mouse") return
         const box = e.currentTarget.getBoundingClientRect()
-        rotateY.set(((e.clientX - box.left) / box.width - 0.5) * 9)
-        rotateX.set(((e.clientY - box.top) / box.height - 0.5) * -9)
+        rotateY.set(((e.clientX - box.left) / box.width - 0.5) * 2)
+        rotateX.set(((e.clientY - box.top) / box.height - 0.5) * -2)
       }}
       onPointerLeave={() => {
         rotateX.set(0)

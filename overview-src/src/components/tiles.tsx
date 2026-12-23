@@ -37,8 +37,7 @@ export function Tiles({
             key={m}
             aria-pressed={on}
             onClick={() => onPick(on ? null : m)}
-            whileHover={{ y: -4 }}
-            whileTap={{ y: 0, scale: 0.98 }}
+            whileTap={{ scale: 0.98 }}
             transition={{ type: "spring", stiffness: 420, damping: 26 }}
             className="rounded-2xl bg-card p-4 text-left shadow-tile transition-[background-color,color,box-shadow] duration-200 hover:shadow-row aria-pressed:bg-feature aria-pressed:text-feature-foreground md:rounded-3xl md:p-6"
           >
