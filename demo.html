@@ -4,19 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NRV Dash · Sample data</title>
-  <style>body{margin:0;background:#f7f6f3}</style>
+  <script>try { if (localStorage.getItem('ap-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+  <link rel="stylesheet" href="overview.css?v=20261223">
+  <style>body{margin:0} [data-theme=dark]{color-scheme:dark;background:#070707}</style>
 </head>
 <body>
   <div id="overview"></div>
   <script src="work-model.js"></script>
   <script src="sample.js"></script>
-  <script src="dashboard.js"></script>
+  <script src="overview.js?v=20261223"></script>
   <script>
     const now = new Date();
-    const tasks=new URLSearchParams(location.search).get('sample')==='tasks';
-    const {projects,records,events}=tasks
-      ? {projects:sampleData.projects,records:sampleData.records(now),events:sampleData.events(now)}
-      : sampleDispatch(now);
+    const {projects,records}=sampleDispatch(now);
     // Buttons change the made-up loads on this page only.
     const send={};
     function act(item,q) {
@@ -29,7 +28,8 @@
     }
     const done=['Picked up','Delivered','At warehouse','Back','Cancelled'];
     const menu={air:['Not ready yet','Driver dispatched','Picked up','Cancelled'],farm:['Scheduled','Driver assigned','Picked up - on the way','At warehouse','Cancelled'],
-      smp:['Requested','Check','Out for delivery','Delivered','Cancelled'],trl:['Sitting','Asked LCL','Back']};
+      smp:['Requested','Check','Out for delivery','Delivered','Cancelled'],trl:['Sitting','Asked LCL','Back'],
+      rec:['Waiting for trailer','Ready to pick up','Driver assigned','Picked up - on the way','At warehouse','Cancelled']};
     for (const r of records) r.statuses=menu[r.board]?.map(s=>[s,s,done.includes(s)]);
     function setStatus(item,status) {
       const i=records.find(r=>r.id===item.id&&r.board===item.board);
@@ -37,7 +37,12 @@
       send[i.board]();
     }
     const dash = mountDashboard(document.getElementById('overview'),{
-      projects, events, user:'Ari', demo:true, act, setStatus,
+      projects, demo:true, act, setStatus,
+      dark:document.documentElement.dataset.theme==='dark',
+      onTheme(dark) {
+        document.documentElement.dataset.theme=dark?'dark':'light';
+        try { localStorage.setItem('ap-theme',dark?'dark':'light'); } catch {}
+      },
       subscribe(board,ok) {
         send[board]=()=>ok(records.filter(i=>i.board===board));
         const timer = setTimeout(send[board],250);

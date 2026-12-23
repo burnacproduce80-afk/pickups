@@ -1,0 +1,212 @@
+/* The sign-in and the boards on the same page have their own styles (dispatch.css), so everything here stays inside .nrv. */
+@layer dispatch, theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@font-face {
+  font-family: "Geist Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+/* Only the soft shadows below exist. */
+@theme {
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-page: var(--page);
+  --color-side: var(--side);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--on-ink);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
+  --color-feature: var(--feature);
+  --color-feature-sheen: var(--feature-sheen);
+  --color-feature-foreground: oklch(0.985 0 0);
+  --color-feature-muted: oklch(0.74 0 0);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--late);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ink);
+
+  /* Status dots. The word beside the dot always says the same thing. */
+  --color-late: var(--late);
+  --color-hold: var(--hold);
+  --color-moving: var(--moving);
+  --color-done: var(--done);
+
+  --shadow-tile: var(--sh-tile);
+  --shadow-row: var(--sh-row);
+  --shadow-feature: var(--sh-feature);
+  --shadow-float: var(--sh-float);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-3xl: 26px;
+}
+
+.nrv {
+  color-scheme: light;
+  --page: oklch(0.972 0 0);
+  --side: oklch(0.945 0 0);
+  --background: oklch(0.984 0 0);
+  --foreground: oklch(0.17 0 0);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --ink: oklch(0.13 0 0);
+  --on-ink: oklch(0.985 0 0);
+  --feature: oklch(0.15 0 0);
+  --feature-sheen: oklch(0.185 0 0);
+  --muted: oklch(0.955 0 0);
+  --muted-foreground: oklch(0.48 0 0);
+  --accent: oklch(0.955 0 0);
+  --border: oklch(0.915 0 0);
+
+  --late: oklch(0.65 0.23 10);
+  --hold: oklch(0.77 0.16 70);
+  --moving: oklch(0.65 0.17 255);
+  --done: oklch(0.8 0.18 125);
+
+  --sh-tile: 0 1px 2px rgb(0 0 0 / 0.02), 0 10px 26px -8px rgb(0 0 0 / 0.09);
+  --sh-row: 0 1px 2px rgb(0 0 0 / 0.03), 0 14px 34px -10px rgb(0 0 0 / 0.13);
+  --sh-feature:
+    0 6px 14px rgb(0 0 0 / 0.14), 0 28px 48px -14px rgb(0 0 0 / 0.42);
+  --sh-float: 0 2px 6px rgb(0 0 0 / 0.05), 0 24px 56px -12px rgb(0 0 0 / 0.24);
+}
+
+[data-theme="dark"] .nrv {
+  color-scheme: dark;
+  --page: oklch(0.12 0 0);
+  --side: oklch(0.165 0 0);
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.215 0 0);
+  --popover: oklch(0.235 0 0);
+  --ink: oklch(0.96 0 0);
+  --on-ink: oklch(0.15 0 0);
+  --feature: oklch(0.29 0 0);
+  --feature-sheen: oklch(0.325 0 0);
+  --muted: oklch(0.255 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.29 0 0);
+  --border: oklch(0.29 0 0);
+
+  --late: oklch(0.68 0.21 10);
+  --hold: oklch(0.81 0.15 75);
+  --moving: oklch(0.7 0.15 255);
+  --done: oklch(0.86 0.18 122);
+
+  --sh-tile: 0 10px 26px -8px rgb(0 0 0 / 0.5);
+  --sh-row: 0 14px 34px -10px rgb(0 0 0 / 0.65);
+  --sh-feature: 0 28px 48px -14px rgb(0 0 0 / 0.85);
+  --sh-float: 0 24px 56px -12px rgb(0 0 0 / 0.85);
+}
+
+/* Tailwind's own reset, for the overview only. */
+@layer base {
+  .nrv {
+    font: 400 16px/1.5 var(--font-sans);
+    font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nrv-page {
+    background: var(--page);
+  }
+  :where(.nrv) *,
+  :where(.nrv) *::before,
+  :where(.nrv) *::after {
+    box-sizing: border-box;
+    min-width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--border);
+  }
+  :where(.nrv) :is(h1, h2, h3) {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+  :where(.nrv) :is(ol, ul) {
+    list-style: none;
+  }
+  :where(.nrv) svg {
+    display: block;
+  }
+  :where(.nrv) :is(button, input) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: transparent;
+    border-radius: 0;
+    appearance: none;
+  }
+  :where(.nrv) ::placeholder {
+    opacity: 1;
+  }
+  :where(.nrv) button:not(:disabled),
+  :where(.nrv) [role="menuitemradio"] {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  [data-slot="dropdown-menu-content"] {
+    border-radius: 14px;
+    border-color: transparent;
+    padding: 6px;
+    box-shadow: var(--sh-float);
+  }
+  [data-slot="sheet-content"] {
+    box-shadow: var(--sh-float);
+  }
+}
+
+.nrv :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.nrv [role="dialog"]:focus-visible,
+.nrv [role="menu"]:focus-visible,
+.nrv [role="menuitemradio"]:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nrv *,
+  .nrv ::before,
+  .nrv ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

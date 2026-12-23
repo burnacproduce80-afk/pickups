@@ -10,13 +10,15 @@
 // Light / dark choice saved on this device, shared by the sign-in, the Overview and the boards. Runs first so the page never flashes the other colours.
 try { if (localStorage.getItem('ap-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
 </script>
-<link rel="stylesheet" href="dispatch.css">
+<link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="dispatch.css?v=20261223">
+<link rel="stylesheet" href="overview.css?v=20261223">
 <style>
   #overview[hidden]{display:none!important}
   html:has(#overview:not([hidden])){scrollbar-gutter:auto}
 </style>
 <script src="work-model.js"></script>
-<script src="dashboard.js"></script>
+<script defer src="overview.js?v=20261223"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
