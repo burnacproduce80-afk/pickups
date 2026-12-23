@@ -218,3 +218,294 @@ html {
 html body[data-scroll-locked] {
   margin-right: 0 !important;
 }
+
+/* Warm Graphite: opaque paper surfaces, warm gray hierarchy and functional status color.
+   Keep this rule set in the source and checked-in static build. */
+.nrv {
+  --page:#f5f4f1;
+  --side:#eeede9;
+  --background:#f5f4f1;
+  --foreground:#252422;
+  --card:#ffffff;
+  --popover:#ffffff;
+  --ink:#292825;
+  --on-ink:#ffffff;
+  --feature:#292825;
+  --feature-sheen:#35332f;
+  --muted:#f0eeeb;
+  --muted-foreground:#6b6863;
+  --accent:#e4e2de;
+  --border:#dedcd7;
+  --late:#a82732;
+  --hold:#9b5c13;
+  --moving:#315c94;
+  --done:#22674c;
+  --sh-tile:0 1px 2px #19171308;
+  --sh-row:0 2px 5px #19171312;
+  --sh-feature:0 1px 2px #19171308;
+  --sh-float:0 8px 24px #29282520;
+}
+[data-theme="dark"] .nrv {
+  --page:#141311;
+  --side:#1c1a18;
+  --background:#181715;
+  --foreground:#f2efeb;
+  --card:#242220;
+  --popover:#292724;
+  --ink:#efebe5;
+  --on-ink:#211f1c;
+  --feature:#35322d;
+  --feature-sheen:#3d3934;
+  --muted:#302d29;
+  --muted-foreground:#b9b3aa;
+  --accent:#3b3732;
+  --border:#3b3833;
+  --late:#ff9aa4;
+  --hold:#f4c47f;
+  --moving:#a8c6f2;
+  --done:#94dbb3;
+  --sh-tile:0 1px 2px #0002;
+  --sh-row:0 2px 6px #0003;
+  --sh-feature:0 1px 2px #0002;
+  --sh-float:0 8px 28px #0006;
+}
+
+/* Keep the navigation subdued; selection has a fill and the existing animated marker. */
+.nrv nav[aria-label="Main"] ul {
+  padding-inline:10px;
+}
+.nrv nav[aria-label="Main"] li > button {
+  border-radius:8px;
+  padding-inline:16px;
+  gap:12px;
+  min-height:44px;
+}
+.nrv nav[aria-label="Main"] li > button[aria-current="page"] {
+  color:var(--foreground);
+  background:var(--accent);
+}
+.nrv nav[aria-label="Main"] li > span[aria-hidden="true"] {
+  border-radius:2px;
+}
+@media (hover:hover) and (pointer:fine) {
+  .nrv nav[aria-label="Main"] li > button:hover:not([aria-current="page"]) {
+    background:var(--muted);
+    color:var(--foreground);
+  }
+}
+
+/* The compact KPI blocks match the mockup. Keep the original metric controls and counts. */
+.nrv button[aria-pressed].shadow-tile {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+  align-items:center;
+  gap:10px 6px;
+  padding:16px;
+  min-height:105px;
+  border:1px solid var(--border);
+  border-radius:13px;
+  background:var(--card);
+  color:var(--foreground);
+  box-shadow:var(--sh-tile);
+}
+.nrv button[aria-pressed].shadow-tile > span:first-child {
+  grid-column:2;
+  grid-row:1;
+  width:32px;
+  height:32px;
+  border-radius:7px;
+  border:1px solid var(--border);
+  background:var(--muted);
+  color:var(--muted-foreground);
+}
+.nrv button[aria-pressed].shadow-tile > span:nth-child(2) {
+  grid-row:1;
+  grid-column:1;
+  margin:0;
+  color:var(--muted-foreground);
+  font-weight:500;
+}
+.nrv button[aria-pressed].shadow-tile > span:nth-child(3) {
+  grid-column:1/-1;
+  grid-row:2;
+  margin:0;
+  font-size:29px;
+  font-variant-numeric:tabular-nums;
+}
+.nrv button[aria-pressed].shadow-tile:first-child > span:nth-child(3) {
+  color:var(--late);
+}
+.nrv button[aria-pressed].shadow-tile[aria-pressed="true"] {
+  border-color:var(--ink);
+  background:var(--muted);
+  box-shadow:inset 0 0 0 1px var(--ink);
+}
+@media (hover:hover) and (pointer:fine) {
+  .nrv button[aria-pressed].shadow-tile:hover {
+    border-color:var(--muted-foreground);
+    box-shadow:var(--sh-row);
+  }
+}
+
+/* A thin outlined, expanding search; avoid shifting adjacent action buttons. */
+.nrv main input[placeholder="Search"] {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+.nrv main input[placeholder="Search"]:focus {
+  border-color:var(--muted-foreground);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 12%,transparent);
+}
+.nrv main input[placeholder="Search"]:focus-visible {
+  outline:2px solid var(--ink);
+  outline-offset:2px;
+}
+
+/* Contain the real work list in one flat paper surface with quiet row separators. */
+.nrv ul:has(>li.grid.cursor-pointer) {
+  margin-inline:0;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:13px;
+  box-shadow:var(--sh-tile);
+}
+.nrv li.grid.cursor-pointer {
+  border-radius:0;
+  border-bottom:1px solid var(--border);
+  padding-block:12px;
+}
+.nrv li.grid.cursor-pointer:first-child {
+  border-top-left-radius:12px;
+  border-top-right-radius:12px;
+}
+.nrv li.grid.cursor-pointer:last-child {
+  border-bottom:0;
+  border-bottom-left-radius:12px;
+  border-bottom-right-radius:12px;
+}
+.nrv li.grid.cursor-pointer > span.bg-ink {
+  background:var(--muted);
+  color:var(--muted-foreground);
+  border:1px solid var(--border);
+  border-radius:8px;
+}
+.nrv li.grid.cursor-pointer:focus-within {
+  background:var(--muted);
+}
+@media (hover:hover) and (pointer:fine) {
+  .nrv li.grid.cursor-pointer:hover {
+    background:var(--muted);
+  }
+}
+
+/* The Today and activity panels are the same flat material as the queue. */
+.nrv aside[aria-label="Today"] .bg-feature {
+  margin-right:0;
+  padding:22px;
+  border:1px solid var(--border);
+  border-radius:13px;
+  background:var(--card);
+  color:var(--foreground);
+  box-shadow:var(--sh-tile);
+  transform:none!important;
+}
+.nrv aside[aria-label="Today"] .bg-feature-sheen {
+  display:none;
+}
+.nrv aside[aria-label="Today"] .text-feature-muted {
+  color:var(--muted-foreground);
+}
+.nrv aside[aria-label="Today"] .bg-feature .rounded-full:not(.bg-done) {
+  background:var(--muted);
+}
+.nrv aside[aria-label="Today"] section {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:15px;
+}
+.nrv aside[aria-label="Today"] section button {
+  border-radius:7px;
+}
+.nrv aside[aria-label="Today"] section li + li {
+  border-top:1px solid var(--border);
+}
+.nrv aside[aria-label="Today"] section .shadow-tile {
+  border:1px solid var(--border);
+  background:var(--muted);
+  box-shadow:none;
+}
+@media (hover:hover) and (pointer:fine) {
+  .nrv aside[aria-label="Today"] section button:hover {
+    background:var(--muted);
+  }
+}
+.nrv [data-slot="dropdown-menu-content"],
+.nrv [data-slot="sheet-content"] {
+  border-color:var(--border);
+  box-shadow:var(--sh-float);
+}
+.nrv button.rounded-full.shadow-tile {
+  border:1px solid var(--border);
+  box-shadow:var(--sh-tile);
+}
+
+/* Use more of the screen at desktop widths while preserving the responsive grid. */
+.nrv .mx-auto.min-h-svh {
+  max-width:1600px;
+}
+@media (min-width:1280px) {
+  .nrv .mx-auto.min-h-svh {
+    padding:16px 20px;
+  }
+  .nrv .mx-auto.min-h-svh > .grid {
+    min-height:calc(100svh - 32px);
+    grid-template-columns:208px minmax(0,1fr) 296px;
+    border:1px solid var(--border);
+    border-radius:15px;
+  }
+  .nrv .mx-auto.min-h-svh > .grid > .bg-side:first-child {
+    border-radius:14px 0 0 14px;
+    border-right:1px solid var(--border);
+  }
+  .nrv .mx-auto.min-h-svh > .grid > .bg-side:first-child > .sticky {
+    height:calc(100svh - 32px);
+  }
+  .nrv .mx-auto.min-h-svh > .grid > main {
+    padding-inline:24px;
+  }
+  .nrv aside[aria-label="Today"] {
+    border-left:1px solid var(--border);
+    border-radius:0 14px 14px 0;
+    padding-inline:17px;
+  }
+}
+@media (max-width:640px) {
+  .nrv button[aria-pressed].shadow-tile {
+    padding:10px;
+    min-height:101px;
+    gap:7px 3px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto;
+  }
+  .nrv button[aria-pressed].shadow-tile > span:first-child {
+    grid-column:1;
+    grid-row:1;
+    width:26px;
+    height:26px;
+  }
+  .nrv button[aria-pressed].shadow-tile > span:first-child svg {
+    width:15px;
+    height:15px;
+  }
+  .nrv button[aria-pressed].shadow-tile > span:nth-child(2) {
+    grid-row:2;
+    font-size:12px;
+  }
+  .nrv button[aria-pressed].shadow-tile > span:nth-child(3) {
+    grid-row:3;
+    font-size:26px;
+  }
+}

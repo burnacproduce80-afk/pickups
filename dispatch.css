@@ -5,45 +5,45 @@
 @layer dispatch{
 :root{
   color-scheme:light;
-  /* black, white and grey. Colour is only for status, always beside a word. */
-  --canvas:light-dark(#f6f6f6,#070707);
-  --surface:light-dark(#fff,#191919);
-  --surface-2:light-dark(#f0f0f0,#262626);
-  --hover:light-dark(#fafafa,#212121);
-  --line:light-dark(#e8e8e8,#2c2c2c);
-  --line-soft:light-dark(#efefef,#262626);
-  --line-strong:light-dark(#d9d9d9,#424242);
-  --ink:light-dark(#101010,#f2f2f2);
-  --ink-2:light-dark(#3d3d3d,#cfcfcf);
-  --ink-3:light-dark(#5e5e5e,#a6a6a6);
+  /* Warm Graphite. Status colors remain paired with their labels. */
+  --canvas:light-dark(#f5f4f1,#141311);
+  --surface:light-dark(#fff,#242220);
+  --surface-2:light-dark(#f0eeeb,#302d29);
+  --hover:light-dark(#f6f5f3,#292724);
+  --line:light-dark(#dedcd7,#3b3833);
+  --line-soft:light-dark(#eeece8,#302d29);
+  --line-strong:light-dark(#d1cdc6,#514c44);
+  --ink:light-dark(#252422,#f2efeb);
+  --ink-2:light-dark(#45423e,#d5cfc7);
+  --ink-3:light-dark(#6b6863,#b9b3aa);
   /* the main button is black (white in dark mode). --accent-t is for links and focus. */
-  --accent:light-dark(#080808,#f2f2f2);
-  --accent-hover:light-dark(#2b2b2b,#d8d8d8);
-  --accent-t:light-dark(#101010,#f2f2f2);
-  --accent-soft:light-dark(#f0f0f0,#2c2c2c);
-  --on-accent:light-dark(#fafafa,#0b0b0b);
-  --ring:light-dark(#0000001f,#ffffff33);
+  --accent:light-dark(#292825,#efebe5);
+  --accent-hover:light-dark(#413e39,#d8d2c8);
+  --accent-t:light-dark(#252422,#f2efeb);
+  --accent-soft:light-dark(#e4e2de,#3b3732);
+  --on-accent:light-dark(#fff,#211f1c);
+  --ring:light-dark(#29282522,#efebe533);
   /* status colours. hot = waiting on us */
-  --hot:light-dark(#a8400c,#ffb37e);     --hot-soft:light-dark(#fff0e4,#3c2415);
-  --ok:light-dark(#3d6b0a,#bfe86b);      --ok-soft:light-dark(#eff8dd,#263212);
-  --warn:light-dark(#854f06,#ffcf70);    --warn-soft:light-dark(#fff4d9,#382a10);
-  --bad:light-dark(#c01048,#ff8fab);     --bad-soft:light-dark(#fff0f4,#3a1622);
-  --info:light-dark(#1c58b8,#9cc4ff);    --info-soft:light-dark(#eaf2ff,#17263d);
-  --neutral:light-dark(#4d4d4d,#cfcfcf); --neutral-soft:light-dark(#f0f0f0,#2b2b2b);
+  --hot:light-dark(#9b5319,#ffc096);     --hot-soft:light-dark(#fff0e4,#3c2415);
+  --ok:light-dark(#22674c,#94dbb3);      --ok-soft:light-dark(#e6f3ec,#20332a);
+  --warn:light-dark(#8a530b,#f4c47f);    --warn-soft:light-dark(#fff1da,#352b1f);
+  --bad:light-dark(#a82732,#ff9aa4);     --bad-soft:light-dark(#fbeaed,#3a2227);
+  --info:light-dark(#315c94,#a8c6f2);    --info-soft:light-dark(#eaf2ff,#17263d);
+  --neutral:light-dark(#615d57,#cec8bf); --neutral-soft:light-dark(#f0eeeb,#302d29);
 
   --f:"Geist Variable","Segoe UI",system-ui,-apple-system,sans-serif;
   --shadow-xs:none;
-  --shadow-tile:0 1px 2px #00000005,0 10px 26px -8px light-dark(#00000017,#00000080);
-  --shadow-lg:0 2px 6px #0000000d,0 24px 56px -12px light-dark(#0000003d,#000000d9);
+  --shadow-tile:0 1px 2px light-dark(#19171308,#0002);
+  --shadow-lg:0 8px 24px light-dark(#29282520,#0006);
   --ease:cubic-bezier(.22,1,.36,1);
   --fast:170ms;
   --slow:380ms;
   --r:12px;
-  --card:20px;
+  --card:13px;
   --gut:20px;
 }
 :root[data-theme=dark]{color-scheme:dark}
-:root{--wash:var(--canvas);--side:light-dark(#ededed,#0f0f0f)}
+:root{--wash:var(--canvas);--side:light-dark(#eeede9,#1c1a18)}
 *,*::before,*::after{box-sizing:border-box}
 *{min-width:0}
 html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
@@ -121,7 +121,7 @@ body[data-screen=act] .big.zero{color:var(--ok)}
 .seg{display:inline-flex;padding:4px;gap:2px;background:var(--surface-2);border-radius:var(--r)}
 .seg button{height:36px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--ink-2);font-weight:500;font-size:14px;cursor:pointer;transition:background-color var(--fast) var(--ease),color var(--fast) var(--ease)}
 @media(hover:hover){.seg button:hover{color:var(--ink)}}
-.seg button[aria-pressed=true]{background:light-dark(#fff,#454545);color:var(--ink);box-shadow:var(--shadow-xs)}
+.seg button[aria-pressed=true]{background:light-dark(#fff,#3b3732);color:var(--ink);box-shadow:var(--shadow-xs)}
 .search{position:relative;flex:1 1 220px;max-width:430px}
 .search svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
 .search input{width:100%;height:44px;padding:0 14px 0 42px;font-size:16px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow-xs);transition:border-color var(--fast) var(--ease),box-shadow var(--fast) var(--ease)}
@@ -220,7 +220,7 @@ details.grp[open]>summary .chev{transform:rotate(90deg)}
 .row .why{max-width:176px;text-align:right}
 @container list (min-width:640px){.row .c-st{align-items:flex-start}.row .why{text-align:left}}
 .why.late{color:var(--bad);font-weight:500}
-.row.late,.arow.late{background:var(--bad-soft);border-top-color:light-dark(#fbdde6,#55202f)}
+.row.late,.arow.late{background:var(--bad-soft);border-top-color:light-dark(#ebcdd1,#553339)}
 @media(hover:hover){.row.late:hover,.arow.late:hover{background:color-mix(in srgb,var(--bad-soft) 94%,var(--bad))}}
 .row.late .sub,.row.late .po,.row.late .none,.arow.late .sub{color:var(--ink-2)}
 .row.late .cell .sub.warn{color:var(--bad)}
@@ -442,4 +442,13 @@ dialog.drawer.in::backdrop{opacity:1}
 @media (max-width:720px){.toolbar{margin-inline:0;padding-inline:0}}
 .side{scrollbar-width:none}
 html:has(#gate:not([hidden])){scrollbar-gutter:auto}
+}
+
+/* Warm Graphite continuity in the editable boards. */
+@layer dispatch {
+  .hero-main,.kpi,.grp{border:1px solid var(--line);box-shadow:var(--shadow-tile)}
+  .modes button[aria-pressed=true]{background:var(--accent-soft)}
+  .modes button[aria-pressed=true]::before{border-radius:2px}
+  .search input:focus{box-shadow:0 0 0 3px var(--ring)}
+  @media(hover:hover) and (pointer:fine){.modes button:hover:not([aria-pressed=true]),#overview-back:hover{background:var(--surface-2)}}
 }
