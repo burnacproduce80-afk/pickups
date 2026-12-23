@@ -92,7 +92,7 @@ const WorkModel = (() => {
     // Rejections: what comes back and where it stands, in two short lines.
     const brief = board==='rec' ? [[d.cases&&d.cases+' cases',d.product].filter(Boolean).join(' · '),
       [d.trailer?'Trailer '+d.trailer:'',d.dc?(d.trailer?'at ':'At Loblaws ')+d.dc:''].filter(Boolean).join(' '),d.srt] : null;
-    return {board,id:d.id,project,sitting,brief:brief&&brief.filter(Boolean),kind:board==='smp'?d.kind||'':'',title:String(title),status,owner:d.driverName?.trim()||null,
+    return {board,id:d.id,project,sitting,unit:board==='rec'&&d.trailer||'',brief:brief&&brief.filter(Boolean),kind:board==='smp'?d.kind||'':'',title:String(title),status,owner:d.driverName?.trim()||null,
       closed,blocker,due,came,updated,history,completedAt,notes:d.notes,
       alert:action?.k,reason:action?.t,details:details.filter(([,v])=>v),extra:[d.srt,d.burnacPo,d.vendor,d.dc,d.trailer,d.awb,d.pl,d.so,d.location,d.product,d.items,d.pickupLocation].join(' ')};
   }

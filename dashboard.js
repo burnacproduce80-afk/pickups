@@ -198,7 +198,9 @@ function mountDashboard(host, config) {
     return day+(i.due instanceof Date?' · '+localTime(i.due):'');
   }
   const avatar=name=>`<span aria-hidden="true" class="avatar a${name?name.charCodeAt(0)%3:3}">${esc(name?name.split(/\s+/).slice(0,2).map(s=>s[0]).join(''):'–')}</span>`;
-  const badge=i=>`<span class="badge ${i.blocked?'warning':['Ready - not picked up','Ready to pick up'].includes(i.status)?'hot':i.status==='Cancelled' || i.status==='Dump or donate' || i.status==='Past - no update'?'':i.closed?'good':['In progress','Driver assigned','Driver dispatched','Out for delivery','Released'].includes(i.status)?'dispatched':''}">${esc(i.status)}</span>`;
+  // Rejections: the trailer number is part of the status once it is known.
+  const statusText=i=>i.status+(i.unit?' · Trailer\u00a0'+i.unit:'');
+  const badge=i=>`<span class="badge ${i.blocked?'warning':['Ready - not picked up','Ready to pick up'].includes(i.status)?'hot':i.status==='Cancelled' || i.status==='Dump or donate' || i.status==='Past - no update'?'':i.closed?'good':['In progress','Driver assigned','Driver dispatched','Out for delivery','Released'].includes(i.status)?'dispatched':''}">${esc(statusText(i))}</span>`;
   // The status itself is a menu: every status of that board, with the ones that finish a load grouped.
   const statusPick=i=>{
     if (!i.statuses || !config.setStatus) return badge(i);
@@ -322,7 +324,7 @@ function mountDashboard(host, config) {
     const recent=base.filter(i=>i.updated).sort((a,b)=>b.updated-a.updated).slice(0,focused==='activity'?undefined:5);
     $('activity').hidden=!recent.length;
     $('activity').innerHTML=`<div class="heading"><h2>${icon('activity')}Recent activity</h2></div>`+
-      recent.map(i=>openBtn(i,`${tag(i.board)}<span class="item"><b>${esc(i.title)}</b><small>${esc(i.status)} · ${shortDay(i.updated)} · ${localTime(i.updated)}</small></span>`)).join('');
+      recent.map(i=>openBtn(i,`${tag(i.board)}<span class="item"><b>${esc(i.title)}</b><small>${esc(statusText(i))} · ${shortDay(i.updated)} · ${localTime(i.updated)}</small></span>`)).join('');
     renderWorkload(fallback);
     renderChart();
   }
@@ -761,7 +763,7 @@ function mountDashboard(host, config) {
     } else if (!item) return hidePreview();
     previewTarget=el;
     el.setAttribute('aria-describedby','peek');
-    peek.innerHTML=list?`<b>${esc(heading)}</b>${list.slice(0,3).map(i=>`<div>${tag(i.board)}<span class="item"><b>${esc(i.title)}</b><small>${esc(i.status)} · ${dueText(i)}</small></span></div>`).join('')||'<p>No matching records</p>'}
+    peek.innerHTML=list?`<b>${esc(heading)}</b>${list.slice(0,3).map(i=>`<div>${tag(i.board)}<span class="item"><b>${esc(i.title)}</b><small>${esc(statusText(i))} · ${dueText(i)}</small></span></div>`).join('')||'<p>No matching records</p>'}
       ${list.length>3?`<small>+${list.length-3} more</small>`:''}`:
       `<small>${esc(item.project)} · ${esc(item.id)}</small><strong>${esc(item.title)}</strong>
         <div>${badge(item)}${priority(item)}</div><p>${esc(note(item))}</p>

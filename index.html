@@ -401,11 +401,13 @@ function sortRows(a, b){
 }
 
 /* ---------- rows ---------- */
+// Reclamation: once the trailer is known, its number stands under the status.
+const chipTr = d => mode === 'rec' && d.trailer ? d.trailer : '';
 function statusChip(d, label){
   const st = d.status || defStatus();
   const opts = STATUSES.map(s => `<option value="${esc(s)}"${s === st ? ' selected' : ''}>${esc(LABEL[s])}</option>`).join('');
   const tone = (mode === 'farm' && st === 'Scheduled' && dueNow(d)) || (mode === 'smp' && st === 'Requested' && smpDue(d)) ? 'accent' : (TONE[st] || 'neutral');
-  return `<span class="chip t-${tone}"><span class="dot"></span><select data-st aria-label="${esc(label)}">${opts}</select><svg class="i caret" aria-hidden="true"><use href="#i-down"/></svg></span>`;
+  return `<span class="chip t-${tone}"${chipTr(d) ? ` data-tr="${esc(chipTr(d))}"` : ''}><span class="dot"></span><select data-st aria-label="${esc(label + (chipTr(d) ? ', trailer ' + chipTr(d) : ''))}">${opts}</select><svg class="i caret" aria-hidden="true"><use href="#i-down"/></svg></span>`;
 }
 function noteTime(s){
   s = String(s || '');
@@ -1005,7 +1007,8 @@ function write(m, id, patch){
 function saveField(id, f, v){
   const d = docs.get(id); if (!d) return;
   if ((d[f] ?? '') === v) return;
-  save(id, {[f]: v, manual: Object.assign({}, d.manual || {}, {[f]: true})});
+  const known = mode === 'rec' && f === 'trailer' && v && (d.status || defStatus()) === 'Waiting for trailer';
+  save(id, {[f]: v, ...(known && {status: 'Ready to pick up'}), manual: Object.assign({}, d.manual || {}, {[f]: true})});
 }
 
 /* ---------- drawer ---------- */
@@ -1089,6 +1092,7 @@ function refreshDrawer(){
   });
   const s = dlg.querySelector('[data-st]');
   if (s && s !== document.activeElement) { s.value = d.status || defStatus(); s.closest('.chip').className = 'chip t-' + (TONE[s.value] || 'neutral'); }
+  if (s) { if (chipTr(d)) s.closest('.chip').dataset.tr = chipTr(d); else delete s.closest('.chip').dataset.tr; }
   $('dw-awb').innerHTML = poTitle(d);
   dlg.querySelector('[data-what]').textContent = subTitle(d);
   const tr = dlg.querySelector('[data-trail]'); if (tr) tr.innerHTML = trailHtml(d);
