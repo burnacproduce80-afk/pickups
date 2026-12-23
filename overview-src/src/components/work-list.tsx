@@ -43,7 +43,7 @@ export function WorkList({
     <>
       <ul className="-mx-3 md:-mx-4">
         <AnimatePresence initial={false}>
-          {rows.map((l, i) => {
+          {rows.map((l) => {
             const { name, type, more } = names(l)
             const why = l.reason || l.blocker
             const said = `Sitting ${dueText(l, now).text}`
@@ -58,13 +58,7 @@ export function WorkList({
                   layout: { type: "spring", stiffness: 420, damping: 38 },
                   opacity: { duration: 0.18 },
                 }}
-                className={cn(
-                  "grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 rounded-xl px-3 py-3.5 transition-colors md:px-4 lg:grid-cols-[auto_minmax(0,1fr)_4.5rem_6.75rem_13.75rem]",
-                  // The first load is the most urgent one, so it keeps a white card.
-                  i === 0
-                    ? "bg-card shadow-tile"
-                    : "hover:bg-card dark:hover:bg-card/50"
-                )}
+                className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 rounded-xl px-3 py-3.5 transition-colors hover:bg-card md:px-4 lg:grid-cols-[auto_minmax(0,1fr)_4.5rem_6.75rem_13.75rem] dark:hover:bg-card/50"
                 onClick={(e) => {
                   // Menus are drawn elsewhere on the page but still report their clicks here.
                   const t = e.target as HTMLElement

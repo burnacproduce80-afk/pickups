@@ -210,3 +210,11 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The space for the scrollbar is always kept, so nothing shifts between long and short pages or when a menu opens. */
+html {
+  scrollbar-gutter: stable;
+}
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+}

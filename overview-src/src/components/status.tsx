@@ -136,7 +136,7 @@ export function Due({ load, now }: { load: Load; now: Date }) {
   )
 }
 
-/** The next things dispatch can do with a load. The first one marked as main is the usual one. */
+/** The next things dispatch can do with a load. All look the same, because a filled one reads as already chosen. */
 export function Steps({
   load,
   onAct,
@@ -149,17 +149,12 @@ export function Steps({
   if (!load.steps?.length) return null
   return (
     <span className={cn("flex flex-wrap gap-2", className)}>
-      {load.steps.map(([step, name, main]) => (
+      {load.steps.map(([step, name]) => (
         <button
           key={step}
           aria-label={`${name}, ${names(load).name}`}
           onClick={() => onAct(load, step)}
-          className={cn(
-            "min-h-11 rounded-lg px-3.5 text-[13px] font-medium transition-colors md:min-h-9",
-            main
-              ? "bg-ink text-on-ink hover:bg-ink/85"
-              : "bg-muted hover:bg-foreground/12"
-          )}
+          className="min-h-11 rounded-lg bg-muted px-3.5 text-[13px] font-medium transition-colors hover:bg-foreground/12 md:min-h-9"
         >
           {name}
         </button>
