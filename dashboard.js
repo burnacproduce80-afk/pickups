@@ -31,6 +31,7 @@ function mountDashboard(host, config) {
     farm:'M2 5h12v12H8m-4 0H2zM14 9h5l3 4v4h-2m-4 0h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
     air:'m3 12 2-2 6 1 7-7q4-3 3 2l-7 8 1 6-2 2-4-7z',
     trl:'M2 5h18v11H2zM5 16v4m-2 0h4m13-6h2m-5 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    rec:'M8 4 3 9l5 5M3 9h11a6.500 6.500 0 0 1 0 13H8',
     action:'M12 3 2 21h20zM12 9v5m0 3v.3',queue:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
     activity:'M2 12h5l3-8 4 16 3-8h5',sort:'m8 4-4 4m4-4v16m8-16v16m0 0 4-4'
   };
@@ -190,12 +191,14 @@ function mountDashboard(host, config) {
   const shortDay=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
   function dueText(i) {
     if (i.sitting) return i.sitting.text?(i.closed?'Sat ':'Sitting ')+i.sitting.text:'Days not known';
+    // A rejection has no deadline. How old it is counts.
+    if (i.board==='rec' && i.came) { const n=Math.round((new Date(isoDay(now)+'T12:00')-new Date(isoDay(i.came)+'T12:00'))/864e5); const t=n<1?'today':n===1?'yesterday':n+' days ago'; return state.board==='rec' && !isGlass()?t.replace(/^./,c=>c.toUpperCase()):'Rejected '+t; }
     if (!i.day) return 'No date';
     const day=i.day===isoDay(now)?'Today':i.day===isoDay(shift(now,-1))?'Yesterday':i.day===isoDay(shift(now,1))?'Tomorrow':shortDay(new Date(i.end));
     return day+(i.due instanceof Date?' · '+localTime(i.due):'');
   }
   const avatar=name=>`<span aria-hidden="true" class="avatar a${name?name.charCodeAt(0)%3:3}">${esc(name?name.split(/\s+/).slice(0,2).map(s=>s[0]).join(''):'–')}</span>`;
-  const badge=i=>`<span class="badge ${i.blocked?'warning':i.status==='Ready - not picked up'?'hot':i.status==='Cancelled' || i.status==='Past - no update'?'':i.closed?'good':['In progress','Driver assigned','Driver dispatched','Out for delivery','Released'].includes(i.status)?'dispatched':''}">${esc(i.status)}</span>`;
+  const badge=i=>`<span class="badge ${i.blocked?'warning':['Ready - not picked up','Ready to pick up'].includes(i.status)?'hot':i.status==='Cancelled' || i.status==='Dump or donate' || i.status==='Past - no update'?'':i.closed?'good':['In progress','Driver assigned','Driver dispatched','Out for delivery','Released'].includes(i.status)?'dispatched':''}">${esc(i.status)}</span>`;
   // The status itself is a menu: every status of that board, with the ones that finish a load grouped.
   const statusPick=i=>{
     if (!i.statuses || !config.setStatus) return badge(i);
@@ -226,7 +229,7 @@ function mountDashboard(host, config) {
       <td><div class="item-line">
         <button data-more="${key}" aria-expanded="${shown}" aria-controls="inline-${n}" aria-label="Quick details for ${esc(i.title)}">${icon('right')}</button>
         <button class="pin-shortcut" data-pin="${key}" aria-pressed="${pinned}" aria-label="${pinLabel}" title="${pinLabel}">${tag(i.board)}${icon('pin')}</button>
-        <button data-key="${key}" aria-label="${esc(i.title+' '+i.project)}" ${state.metric==='action'&&i.reason?`aria-describedby="reason-${n}"`:''}><span class="item"><b>${esc(name)}</b><small>${esc(caption)}</small>${i.came?`<small class="came">Came in ${esc(shortDay(i.came))}, ${esc(localTime(i.came))}</small>`:''}
+        <button data-key="${key}" aria-label="${esc(i.title+' '+i.project)}" ${state.metric==='action'&&i.reason?`aria-describedby="reason-${n}"`:''}><span class="item"><b>${esc(name)}</b><small>${esc(caption)}</small>${i.brief?.map(x=>`<small class="brief">${esc(x)}</small>`).join('')||''}${i.came?`<small class="came">Came in ${esc(shortDay(i.came))}, ${esc(localTime(i.came))}</small>`:''}
           ${state.metric==='action'&&i.reason?`<small class="reason" id="reason-${n}">${esc(i.reason)}</small>`:''}</span></button>
       </div></td>
       <td><button class="owner" data-owner="${owner}" aria-label="Filter by ${owner}">${avatar(i.owner)}${owner}</button></td>
@@ -242,7 +245,7 @@ function mountDashboard(host, config) {
   }
 
   // Clicking a card at the top (and Needs action) turns the queue into floating glass cards, one labelled column per type.
-  const lanes={air:['Airport pickups','Airport pickup'],farm:['NRV pick ups','NRV pick up'],smp:['Samples / Marketing','Sample'],trl:['Trailers','Trailer']};
+  const lanes={air:['Airport pickups','Airport pickup'],farm:['NRV pick ups','NRV pick up'],smp:['Samples / Marketing','Sample'],trl:['Trailers','Trailer'],rec:['Reclamation','Loblaws return']};
   const laneSize=6, openLanes=new Set();
   const isGlass=()=>!!state.metric && state.metric!=='closed';
   function glassCard(i,n) {
@@ -253,7 +256,7 @@ function mountDashboard(host, config) {
       <div class="pane-top"><span class="type">${icon(i.board)}${esc(i.kind||lanes[i.board]?.[1]||i.project)}</span>
         <span class="due ${i.overdue?'late':''}">${i.overdue?'<span class="sr">Overdue </span>':''}${dueText(i)}</span></div>
       <button data-key="${key}" aria-label="${esc(i.title+' '+i.project)}"><span class="item"><b>${esc(po?po[2]:i.title)}</b>
-        ${po||place?`<small>${esc(po?po[1]:place)}</small>`:''}${i.came?`<small class="came">Came in ${esc(shortDay(i.came))}, ${esc(localTime(i.came))}</small>`:''}</span></button>
+        ${po||place?`<small>${esc(po?po[1]:place)}</small>`:''}${i.came?`<small class="came">Came in ${esc(shortDay(i.came))}, ${esc(localTime(i.came))}</small>`:''}${i.brief?.map(x=>`<small class="brief">${esc(x)}</small>`).join('')||''}</span></button>
       ${why?`<p>${esc(why)}</p>`:''}
       <div class="pane-foot">${statusPick(i)}<span class="who">${avatar(i.owner)}${esc(i.owner||'Unassigned')}</span></div>
       ${i.steps?.length?`<div class="steps">${steps(i)}</div>`:''}</article>`;
@@ -280,6 +283,7 @@ function mountDashboard(host, config) {
     const filters=Object.entries(chips).filter(([k,v])=>v && !(k==='metric' && ['action','closed'].includes(state.metric)));
     const headings=Object.entries(cols).map(([k,title])=>{
       if (k==='due' && state.board==='trl') title='Sitting for';
+      if (k==='due' && state.board==='rec') title='Rejected';
       if (k==='priority' && state.metric==='action') return '<th scope="col">Next step</th>';
       const selected=k===state.sort;
       return `<th scope="col" aria-sort="${selected?state.reverse?'descending':'ascending':'none'}"><button data-sort="${k}">${title}${selected?(state.reverse?' ↓':' ↑'):k==='title'?icon('sort'):''}</button></th>`;

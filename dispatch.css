@@ -63,7 +63,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .modes{display:flex;flex-direction:column;gap:5px}
 .modes button,#overview-back{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 13px;border:0;border-radius:10px;background:none;color:#e7e1e4;font-weight:500;font-size:14px;text-align:left;white-space:nowrap;cursor:pointer;transition:background-color var(--fast) var(--ease)}
 .modes button .i,#overview-back .i{width:18px;height:18px}
-.modes [data-m=act] .i{color:#ff927b}.modes [data-m=air] .i{color:#64d8e2}.modes [data-m=farm] .i{color:#ff9863}.modes [data-m=smp] .i{color:#bc9bff}.modes [data-m=trl] .i{color:#ffd172}
+.modes [data-m=act] .i{color:#ff927b}.modes [data-m=air] .i{color:#64d8e2}.modes [data-m=farm] .i{color:#ff9863}.modes [data-m=smp] .i{color:#bc9bff}.modes [data-m=trl] .i{color:#ffd172}.modes [data-m=rec] .i{color:#a5dc7c}
 .modes button:hover,#overview-back:hover{background:#ffffff14;color:#fff}
 .modes button[aria-pressed=true]{background:linear-gradient(115deg,#ffd9aa,#ff9f6c);color:#2b1410}
 .modes button[aria-pressed=true] .i{color:inherit}
@@ -393,8 +393,8 @@ dialog.drawer.in::backdrop{opacity:1}
   .side{padding:0 12px}
   .brand{height:60px;gap:10px}
   .brand b{display:none}
-  .modes{gap:2px;padding-bottom:8px}
-  .modes button{gap:5px;padding:0 4px;font-size:13px}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-bottom:8px}
+  .modes button{gap:6px;padding:0 4px;font-size:13px;height:40px}
   .modes button>.i,.modes .lg{display:none}
   .modes .sm{display:inline}
   .modes .cnt{min-width:18px;height:18px;padding:0 4px;font-size:11.5px;line-height:18px}

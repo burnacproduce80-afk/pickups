@@ -581,7 +581,7 @@ tr.inline td {padding:0;width:auto}
 
 /* Dispatch workspace. Day and night share the same layout and data colours. */
 #app {
-  --series0:#54c5ce;--series1:#ff9362;--series2:#b499ff;--series3:#ffbe44;
+  --series0:#54c5ce;--series1:#ff9362;--series2:#b499ff;--series3:#ffbe44;--series4:#93d268;
   --ink:#fff8f1;--edge-line:var(--rule);--quiet:var(--raised);
   --nav-label:#e7e1e4;--nav-muted:#b8afbf;
   --float:#382931;--float-top:#553540;
@@ -597,7 +597,7 @@ tr.inline td {padding:0;width:auto}
   --panel:#fff;--raised:#fff1e6;--line:#d5d0cb;--rule:#eae6e3;
   --focus:#a1380e;--dispatch:#096267;--warning:#925000;--good:#227051;--late:#bf283f;
   --key:#df541c;--highlight:#fff6ee;
-  --series0:#159eac;--series1:#fc7642;--series2:#8b69de;--series3:#efa825;
+  --series0:#159eac;--series1:#fc7642;--series2:#8b69de;--series3:#efa825;--series4:#5f9f35;
   --paper-shadow:0 4px 14px #51341f08,0 1px 3px #51341f06;
   --quiet:#f7f6f5;--edge-line:#e7e3de;--control:#fff;
   --float:#fffffff5;--float-top:#fff8f2fa;
@@ -623,6 +623,7 @@ tr.inline td {padding:0;width:auto}
 #sidebar [data-nav=farm] svg {color:#ff9863}
 #sidebar [data-nav=smp] svg {color:#bc9bff}
 #sidebar [data-nav=trl] svg {color:#ffd172}
+#sidebar [data-nav=rec] svg {color:#a5dc7c}
 #sidebar [data-nav=closed] svg {color:#91d8b2}
 #sidebar nav [aria-current=page],#sidebar nav [aria-current=page]:hover {background:linear-gradient(108deg,#ffab6c,#ff8662);color:#2b1410;box-shadow:0 5px 18px #fc664427,inset 0 1px #fff5}
 #sidebar nav [aria-current=page] :is(small,svg) {color:#30160a}
@@ -728,6 +729,7 @@ td.late {font-weight:600}
 :is(.tile,.series,.part).b1 {--series:var(--series1)}
 :is(.tile,.series,.part).b2 {--series:var(--series2)}
 :is(.tile,.series,.part).b3 {--series:var(--series3)}
+:is(.tile,.series,.part).b4 {--series:var(--series4)}
 #app .tile {color:var(--series);background:color-mix(in srgb,var(--series) 14%,transparent)}
 #app.day .tile {color:color-mix(in srgb,var(--series) 71%,#2e1502)}
 .day #blocks button[data-key]:hover,.day #activity>button:hover,.day .timeline button:hover {background:var(--highlight)}
@@ -1142,6 +1144,7 @@ td .since {display:block;color:var(--muted);font-size:12px;font-weight:400}
 .lane-col.g1,.pane.g1 {--series:var(--series1)}
 .lane-col.g2,.pane.g2 {--series:var(--series2)}
 .lane-col.g3,.pane.g3 {--series:var(--series3)}
+.lane-col.g4,.pane.g4 {--series:var(--series4)}
 #app #queue.stage,#app #queue.stage:hover {
   --wash:46%;
   backdrop-filter:none;
@@ -1150,10 +1153,11 @@ td .since {display:block;color:var(--muted);font-size:12px;font-weight:400}
     radial-gradient(36% 58% at 40% 88%,color-mix(in srgb,var(--series1) var(--wash),transparent),transparent),
     radial-gradient(36% 62% at 66% 16%,color-mix(in srgb,var(--series2) var(--wash),transparent),transparent),
     radial-gradient(34% 58% at 97% 80%,color-mix(in srgb,var(--series3) var(--wash),transparent),transparent),
+    radial-gradient(28% 46% at 88% 8%,color-mix(in srgb,var(--series4) var(--wash),transparent),transparent),
     #2a212b
 }
 #app.day #queue.stage,#app.day #queue.stage:hover {--wash:42%;background-color:#f6f1ec}
-.lanes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px 18px;padding:6px 20px 20px;align-items:start}
+.lanes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:22px 16px;padding:6px 20px 20px;align-items:start}
 .lane-col h3 {display:flex;align-items:center;gap:10px;font-size:15px;font-weight:650;margin-bottom:12px;color:var(--text)}
 .lane-col h3 b {margin-left:auto;font-size:13px;min-width:28px;text-align:center;padding:2px 8px;border-radius:20px;background:color-mix(in srgb,var(--series) 52%,#1b1017);color:#fff}
 #app .lane-col h3 .tile {background:color-mix(in srgb,var(--series) 52%,#1b1017);color:#fff}
@@ -1180,6 +1184,7 @@ td .since {display:block;color:var(--muted);font-size:12px;font-weight:400}
 .pane>button {justify-content:flex-start;min-height:0;width:100%}
 .pane .item b {display:block;font-size:15px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .pane small {color:var(--text);opacity:.86;white-space:normal}
+.pane .brief {display:block;opacity:1;font-weight:550}
 .pane p {font-size:13px;line-height:1.4;color:var(--text)}
 .pane .who {display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
 .pane .who .avatar {width:24px;height:24px;font-size:10px}

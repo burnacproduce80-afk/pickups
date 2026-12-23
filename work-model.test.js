@@ -105,9 +105,9 @@ test('a silent source times out and then recovers',async()=>{
 test('dispatch demo matches the overview and links events to the right records',()=>{
   const {records,projects,events}=sample.sampleDispatch(now);
   const view=options=>select(records,options,now);
-  assert.equal(Object.keys(projects).length,4);
-  assert.equal(records.length,8);
-  assert.deepEqual(view().counts,{overdue:2,dueToday:3,blocked:2,open:7});
+  assert.equal(Object.keys(projects).length,5);
+  assert.equal(records.length,9);
+  assert.deepEqual(view().counts,{overdue:2,dueToday:3,blocked:2,open:8});
   assert.deepEqual(view({owner:'Ari'}).counts,{overdue:1,dueToday:2,blocked:2,open:4});
   assert.deepEqual(view({board:'air'}).counts,{overdue:1,dueToday:1,blocked:1,open:2});
   assert.deepEqual(ids(view({metric:'closed'})),['48262']);
@@ -184,4 +184,18 @@ test('The refresh button follows the office PC', () => {
   // Somebody else asked: everyone sees it is being checked, and nothing once it is done or old.
   assert.equal(say({state:'running',askedAt:asked,at:iso(20),step:1,of:4},30,''),'true|Checking emails… 1 of 4||false');
   assert.equal(say({state:'done',askedAt:asked,at:iso(20)},30,''),'false|||false');
+});
+
+test('rejections from Loblaws: product, trailer and dates',()=>{
+  const rec=(d,status,action)=>adapt('rec',{id:'rec1',po:'2000000001',vendor:'Sample Farms',cases:'60',product:'CARROTS',dc:'Ajax',rejectedAt:'2026-12-21T09:31:00',...d},{status,action,project:'Reclamation',fields:[],time:()=>null});
+  const on=rec({trailer:'715',srt:'JB-SRT900001'},'Ready to pick up',{k:'need',t:'On trailer 715'});
+  assert.equal(on.title,'PO 2000000001 · Sample Farms');
+  assert.deepEqual(on.brief,['60 cases · CARROTS','Trailer 715 at Ajax','JB-SRT900001']);
+  assert.equal(+on.came,+new Date(2026,11,21,9,31));
+  assert.equal(on.blocker,null);
+  assert.equal(rec({},'Waiting for trailer').blocker,'No trailer number yet');
+  assert.deepEqual(rec({},'Waiting for trailer').brief,['60 cases · CARROTS','At Loblaws Ajax']);
+  const back=rec({arrivedAt:'2026-12-22T06:00:00'},'At warehouse');
+  assert.ok(back.closed);assert.equal(+back.completedAt,+new Date(2026,11,22,6));
+  assert.ok(rec({},'Dump or donate').closed);
 });
